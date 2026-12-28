@@ -548,44 +548,90 @@ function updateAuthUI() {
     }
 }
 
+let profileRetries = 0;
+let appReadyNotified = false;
+
+function notifyReadyOnce() {
+    if (appReadyNotified) return;
+    appReadyNotified = true;
+    if (window.electronAPI && window.electronAPI.notifyAppReady) window.electronAPI.notifyAppReady();
+}
+
+function readProfileCache() {
+    try {
+        const c = JSON.parse(localStorage.getItem("userProfileCache") || "null");
+        return c && String(c.id) === String(currentUserId) ? c : null;
+    } catch (e) { return null; }
+}
+
+function saveProfileCache(data) {
+    try {
+        localStorage.setItem("userProfileCache", JSON.stringify({
+            id: currentUserId,
+            username: data.username,
+            avatar_url: data.avatar_url || null,
+            avatar_original: data.avatar_original || null
+        }));
+    } catch (e) { /* stockage plein ou bloqué : pas grave */ }
+}
+
 async function loadUserProfile() {
     const userIcon = document.getElementById("user-icon");
+    const userInfo = document.getElementById("user-info");
 
     if (userIcon) userIcon.classList.add("ready");
 
     if (!currentUserId) {
-        if (window.electronAPI && window.electronAPI.notifyAppReady) {
-            window.electronAPI.notifyAppReady();
-        } else {
-            console.log("DEBUG: electronAPI n'existe PAS !");
-        }
+        notifyReadyOnce();
         return;
     }
 
-    const userInfoEl = document.getElementById("user-info");
-    if (userIcon) userIcon.classList.add("loading");
-    if (userInfoEl) userInfoEl.textContent = localStorage.getItem("cachedUsername") || "Connexion…";
+    // 1) Affichage immédiat depuis la copie locale (ou état de chargement)
+    const cached = readProfileCache();
+    if (cached) {
+        if (userInfo && cached.username) userInfo.textContent = cached.username;
+        applyUserAvatar(cached.avatar_url);
+        currentAvatarDataUrl = cached.avatar_url || null;
+        currentAvatarOriginalUrl = cached.avatar_original || cached.avatar_url || null;
+        notifyReadyOnce(); // l'app est utilisable tout de suite
+    } else if (userInfo) {
+        userInfo.textContent = "Connexion…";
+        if (userIcon) userIcon.classList.add("loading");
+    }
 
+    // 2) Vraies données depuis le serveur
     try {
         const res = await fetch(`${API}/users/${currentUserId}`);
-        if (!res.ok) {
+
+        if (res.status === 404) {
+            // Le compte n'existe vraiment plus : là, on déconnecte
             currentUserId = null;
             localStorage.removeItem("userId");
+            localStorage.removeItem("userProfileCache");
+            if (userIcon) userIcon.classList.remove("loading");
             updateAuthUI();
+            notifyReadyOnce();
             return;
         }
+        if (!res.ok) throw new Error("Serveur indisponible (" + res.status + ")");
+
         const data = await res.json();
-        const userInfo = document.getElementById("user-info");
+        profileRetries = 0;
+        if (userIcon) userIcon.classList.remove("loading");
         if (userInfo && data.username) userInfo.textContent = data.username;
 
         applyUserAvatar(data.avatar_url);
         currentAvatarDataUrl = data.avatar_url || null;
         currentAvatarOriginalUrl = data.avatar_original || data.avatar_url || null;
-
-        if (window.electronAPI && window.electronAPI.notifyAppReady) window.electronAPI.notifyAppReady();
+        saveProfileCache(data);
+        notifyReadyOnce();
     } catch (err) {
-        console.log("Impossible de charger le profil");
-        if (window.electronAPI && window.electronAPI.notifyAppReady) window.electronAPI.notifyAppReady();
+        // Serveur qui dort ou réseau coupé : on garde ce qu'on affiche et on réessaie
+        notifyReadyOnce();
+        if (profileRetries < 6) {
+            profileRetries++;
+            setTimeout(loadUserProfile, 5000);
+        }
     }
 }
 
