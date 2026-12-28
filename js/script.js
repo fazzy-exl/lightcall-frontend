@@ -3020,6 +3020,57 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
     refresh();
 })();
 
+// --- Écran "Mise à jour en cours" quand le serveur ne répond pas ---
+(function watchServerAvailability() {
+    let overlay = null;
+    let pollTimer = null;
+
+    function showOverlay() {
+        if (overlay) return;
+        overlay = document.createElement("div");
+        overlay.id = "server-wait-overlay";
+        overlay.innerHTML = `
+            <div class="server-wait-box">
+                <div class="server-wait-spinner"></div>
+                <h2>Mise à jour en cours…</h2>
+                <p>LightCall démarre ou se met à jour. Ça prend généralement moins d'une minute.</p>
+            </div>`;
+        document.body.appendChild(overlay);
+    }
+
+    async function ping(timeoutMs) {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+            const res = await fetch(`${API}/health`, { signal: ctrl.signal, cache: "no-store" });
+            return res.ok;
+        } catch (e) {
+            return false;
+        } finally {
+            clearTimeout(t);
+        }
+    }
+
+    function startPolling() {
+        showOverlay();
+        if (pollTimer) return;
+        pollTimer = setInterval(async () => {
+            if (await ping(5000)) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+                location.reload(); // le serveur est de retour : on repart propre
+            }
+        }, 3000);
+    }
+
+    // Vérification au chargement, sans bloquer l'app
+    (async () => {
+        if (navigator.onLine === false) return; // pas d'internet : ce n'est pas le serveur
+        const ok = await ping(4000);
+        if (!ok) startPolling();
+    })();
+})();
+
 // Charger au démarrage
 loadQuickAccess();
 
