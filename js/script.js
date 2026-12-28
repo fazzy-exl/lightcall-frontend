@@ -229,7 +229,7 @@ async function loadServer(serverId) {
     }
 }
 
-function openVoiceChannel(channelId, channelName) {
+function openVoiceChannel(channelId, channelName, autoJoin = true) {
     lastOpenedChannelId = channelId;
     lastOpenedChannelName = channelName;
     lastOpenedChannelType = "voice";
@@ -273,8 +273,9 @@ function openVoiceChannel(channelId, channelName) {
     document.getElementById("mini-call-bar").classList.add("hidden");
 
     if (typeof initCallPage === "function") initCallPage(channelId);
-    setTimeout(() => { if (typeof startCall === "function") startCall(channelId, videos); }, 100);
-
+    if (autoJoin) {
+        setTimeout(() => { if (typeof startCall === "function") startCall(channelId, videos); }, 100);
+    }
     localStorage.setItem("lastChannel", JSON.stringify({ id: channelId, name: channelName, type: "voice", serverCode: currentServerCode }));
 }
 
@@ -1578,12 +1579,13 @@ async function loadServerByCode(inviteCode) {
         if (activeServer) activeServer.classList.add("active-server");
     }, 300); // délai pour laisser le temps à loadServers() de remplir la liste
 
-    // Après un refresh : te remet dans l'appel vocal seulement si tu y étais
+    // Après un refresh : te remet dans le salon vocal (avec le bouton Rejoindre) seulement si tu y étais
     const saved = localStorage.getItem("lastChannel");
     if (saved) {
         const ch = JSON.parse(saved);
-        if (ch.type === "voice" && ch.serverCode === inviteCode) {
-            setTimeout(() => openVoiceChannel(ch.id, ch.name), 200);
+        if (ch && ch.type === "voice" && ch.serverCode === inviteCode &&
+            !document.getElementById("call-panel").classList.contains("call-active")) {
+            setTimeout(() => openVoiceChannel(ch.id, ch.name, false), 200);
             return;
         }
     }
