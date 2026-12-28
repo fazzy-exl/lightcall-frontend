@@ -562,6 +562,10 @@ async function loadUserProfile() {
         return;
     }
 
+    const userInfoEl = document.getElementById("user-info");
+    if (userIcon) userIcon.classList.add("loading");
+    if (userInfoEl) userInfoEl.textContent = localStorage.getItem("cachedUsername") || "Connexion…";
+
     try {
         const res = await fetch(`${API}/users/${currentUserId}`);
         if (!res.ok) {
@@ -573,6 +577,7 @@ async function loadUserProfile() {
         const data = await res.json();
         const userInfo = document.getElementById("user-info");
         if (userInfo && data.username) userInfo.textContent = data.username;
+        if (data.username) localStorage.setItem("cachedUsername", data.username);
 
         applyUserAvatar(data.avatar_url);
         currentAvatarDataUrl = data.avatar_url || null;
@@ -582,6 +587,9 @@ async function loadUserProfile() {
     } catch (err) {
         console.log("Impossible de charger le profil");
         if (window.electronAPI && window.electronAPI.notifyAppReady) window.electronAPI.notifyAppReady();
+    }
+    finally {
+        if (userIcon) userIcon.classList.remove("loading");
     }
 }
 
@@ -887,6 +895,7 @@ const logoutBtn = document.getElementById("logout-btn");
 if (logoutBtn) logoutBtn.addEventListener("click", () => {
     currentUserId = null;
     localStorage.removeItem("userId");
+    localStorage.removeItem("cachedUsername");
     const userInfo = document.getElementById("user-info");
     if (userInfo) userInfo.textContent = "";
     const serverList = document.getElementById("server-list");

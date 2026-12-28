@@ -2356,3 +2356,11 @@ body.has-dev-banner #call-video-bubble {
     gap: 24px;
     padding: 56px 32px 32px 32px; /* un peu plus en haut pour le titre du salon */
 }
+
+#user-icon.loading #user-avatar {
+    animation: avatar-pulse 1.2s ease-in-out infinite;
+}
+@keyframes avatar-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.8; }
+}
