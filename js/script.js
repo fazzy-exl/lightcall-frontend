@@ -366,25 +366,34 @@ if (miniCallReturn) miniCallReturn.addEventListener("click", () => {
 });
 
 function leaveCall() {
-    activeVoiceChannelId = null;
-    activeVoiceServerId = null;
     const callPanel = document.getElementById("call-panel");
     if (!callPanel) return;
     if (!callPanel.classList.contains("active") && callPanel.style.display !== "none") return;
 
+    const channelId = activeVoiceChannelId;
+    // Est-ce qu'on est en train de regarder la page de l'appel (et pas un salon texte en arrière-plan) ?
+    const viewingCall = callPanel.classList.contains("active") && callPanel.style.display !== "none";
+
     if (typeof stopCall === "function") stopCall();
-    localStorage.removeItem("lastChannel");
-
-    callPanel.classList.remove("active");
-    callPanel.style.display = "";
-
-    const chatPanel = document.getElementById("chat-panel");
-    const chatPlaceholder = document.getElementById("chat-placeholder");
-    if (chatPlaceholder && (!chatPanel || !chatPanel.classList.contains("active"))) {
-        chatPlaceholder.style.display = "";
-    }
 
     document.getElementById("mini-call-bar").classList.add("hidden");
+    document.getElementById("call-video-bubble")?.classList.add("hidden");
+
+    if (viewingCall && channelId) {
+        // On reste sur la page du salon vocal, avec le bouton Rejoindre
+        const videos = document.getElementById("videos");
+        if (videos) videos.innerHTML = "";
+        if (typeof initCallPage === "function") initCallPage(channelId);
+
+        document.querySelectorAll(".ch-item").forEach(el => el.classList.remove("active", "active-voice"));
+        document.querySelector(`.ch-item[data-channel-id="${channelId}"]`)?.classList.add("active");
+        return;
+    }
+
+    // Appel quitté depuis la bulle / un autre salon : on ferme comme avant
+    callPanel.classList.remove("active");
+    callPanel.style.display = "";
+    document.getElementById("chat-placeholder").style.display = "";
     document.querySelectorAll(".ch-item").forEach(el => el.classList.remove("active", "active-voice"));
 }
 
