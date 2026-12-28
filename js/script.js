@@ -1,5 +1,3 @@
-debugger;
-
 const API = "https://lightcall-backend.onrender.com";
 
 let currentUserId = null;
