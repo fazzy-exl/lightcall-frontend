@@ -229,12 +229,65 @@ async function loadServer(serverId) {
     }
 }
 
+// Quitte l'appel en cours avant de rejoindre un autre salon vocal
+function leaveCurrentCallForSwitch() {
+    if (typeof stopCall === "function") stopCall();
+    const panel = document.getElementById("call-panel");
+    if (panel) panel.style.display = "";            // enlève le "retract"
+    document.getElementById("mini-call-bar")?.classList.add("hidden");
+    document.getElementById("call-video-bubble")?.classList.add("hidden");
+    const videos = document.getElementById("videos");
+    if (videos) videos.innerHTML = "";
+}
+
+// Fenêtre de confirmation : quitter l'appel en cours pour rejoindre un autre salon
+function askSwitchVoiceChannel(channelId, channelName) {
+    const currentName = document.getElementById("call-panel-name")?.textContent || "l'autre salon";
+
+    let popup = document.getElementById("switch-voice-popup");
+    if (!popup) {
+        popup = document.createElement("div");
+        popup.id = "switch-voice-popup";
+        popup.className = "popup hidden";
+        popup.innerHTML = `
+            <div class="popup-content" style="width:360px;">
+                <h2>Changer de salon vocal ?</h2>
+                <p id="switch-voice-text" style="color:#ccc;font-size:0.9rem;margin-bottom:14px;"></p>
+                <div class="popup-buttons">
+                    <button id="confirm-switch-voice" class="special-btn">Quitter et rejoindre</button>
+                    <button id="cancel-switch-voice" class="special-btn cancel">Annuler</button>
+                </div>
+            </div>`;
+        document.body.appendChild(popup);
+    }
+
+    popup.querySelector("#switch-voice-text").textContent =
+        `Tu es déjà dans le salon vocal « ${currentName} ». Si tu continues, tu vas le quitter pour rejoindre « ${channelName} ».`;
+
+    popup.querySelector("#confirm-switch-voice").onclick = () => {
+        popup.classList.add("hidden");
+        leaveCurrentCallForSwitch();
+        openVoiceChannel(channelId, channelName, true);
+    };
+    popup.querySelector("#cancel-switch-voice").onclick = () => popup.classList.add("hidden");
+
+    popup.classList.remove("hidden");
+}
+
 function openVoiceChannel(channelId, channelName, autoJoin = true) {
     lastOpenedChannelId = channelId;
     lastOpenedChannelName = channelName;
     lastOpenedChannelType = "voice";
 
     const callPanel = document.getElementById("call-panel");
+
+    // Déjà dans un appel et on clique sur un AUTRE salon vocal : on demande confirmation
+    const currentPanel = document.getElementById("call-panel");
+    if (autoJoin && currentPanel && currentPanel.classList.contains("call-active") &&
+        String(activeVoiceChannelId) !== String(channelId)) {
+        askSwitchVoiceChannel(channelId, channelName);
+        return;
+    }
 
     // FIX : si on clique sur le salon où on est déjà (même en arrière-plan), on revient dedans au lieu de rejoindre
     if (callPanel.classList.contains("call-active") &&
