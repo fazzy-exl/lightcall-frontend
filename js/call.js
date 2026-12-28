@@ -98,6 +98,7 @@ async function startCall(channelId, videosDiv) {
     if (!ok) {
         alert("Impossible d'accéder au micro.");
         joinBtn.disabled = false;
+        joinBtn.style.display = "block";
         return;
     }
 

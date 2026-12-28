@@ -273,6 +273,11 @@ function openVoiceChannel(channelId, channelName, autoJoin = true) {
     document.getElementById("mini-call-bar").classList.add("hidden");
 
     if (typeof initCallPage === "function") initCallPage(channelId);
+
+    // Le bouton Rejoindre n'apparaît que si on ne rejoint pas automatiquement
+    const joinBtnEl = document.getElementById("joinBtn");
+    if (joinBtnEl) joinBtnEl.style.display = autoJoin ? "none" : "block";
+
     if (autoJoin) {
         setTimeout(() => { if (typeof startCall === "function") startCall(channelId, videos); }, 100);
     }
