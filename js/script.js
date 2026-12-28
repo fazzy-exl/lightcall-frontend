@@ -284,6 +284,16 @@ function openVoiceChannel(channelId, channelName, autoJoin = true) {
     localStorage.setItem("lastChannel", JSON.stringify({ id: channelId, name: channelName, type: "voice", serverCode: currentServerCode }));
 }
 
+// Ferme la page d'un salon vocal où l'on n'est pas connecté (celle avec le bouton Rejoindre)
+function closeIdleCallPanel() {
+    const p = document.getElementById("call-panel");
+    if (p && p.classList.contains("active") && !p.classList.contains("call-active")) {
+        p.classList.remove("active");
+        p.style.display = "";
+        document.querySelectorAll(".ch-item").forEach(el => el.classList.remove("active-voice"));
+    }
+}
+
 function openTextChannel(channelId, channelName) {
     lastOpenedChannelId = channelId;
     lastOpenedChannelName = channelName;
@@ -298,7 +308,7 @@ function openTextChannel(channelId, channelName) {
         if (miniName) miniName.textContent = document.getElementById("call-panel-name").textContent;
         if (typeof updateCallBubble === "function") updateCallBubble();
     } else {
-        leaveCall();
+        closeIdleCallPanel();
     }
 
     currentChannelId = channelId;
@@ -1489,6 +1499,7 @@ async function loadServerByCode(inviteCode) {
     currentServerCode = inviteCode;
     currentChannelId = null;
     lastMessageUserId = null;
+    closeIdleCallPanel();
 
     // FIX : cacher le call panel sans l'arrêter
     const callPanel = document.getElementById("call-panel");
