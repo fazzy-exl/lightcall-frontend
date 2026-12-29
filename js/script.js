@@ -2771,7 +2771,7 @@ if (bubbleLeaveBtn) {
     if (!bubble || !handle) return;
 
     const MIN_WIDTH = 160;
-    const MAX_WIDTH = 420;
+    const MAX_WIDTH = Infinity;   // plus de limite fixe : seule la fenêtre limite la taille
 
     let resizing = false;
     let startX;
