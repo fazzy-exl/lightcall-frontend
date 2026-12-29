@@ -2664,3 +2664,9 @@ body.has-dev-banner #call-video-bubble {
 .video-container .call-video {
     border-radius: 0 !important;
 }
+
+/* Salon déjà ouvert : pas de main, comme s'il n'était pas cliquable */
+.ch-item.active,
+.ch-item.active-voice {
+    cursor: default;
+}

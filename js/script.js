@@ -3270,6 +3270,25 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
     document.body.appendChild(restoreBtn);
 })();
 
+// --- Un salon déjà ouvert n'est plus cliquable ---
+document.addEventListener("click", (e) => {
+    const item = e.target.closest(".ch-item");
+    if (!item) return;
+    if (e.target.closest("button, a, input, [role='button']")) return; // garde les petits boutons du salon
+
+    const panel = document.getElementById("call-panel");
+    const viewingCall = !!panel && panel.classList.contains("active") && panel.style.display !== "none";
+
+    // Salon texte ouvert, ou salon vocal dont la page est affichée
+    const alreadyOpen = item.classList.contains("active")
+        || (item.classList.contains("active-voice") && viewingCall);
+
+    if (alreadyOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation(); // les autres clics de ce salon ne se déclenchent pas
+    }
+}, true); // "true" = passe
+
 // Charger au démarrage
 loadQuickAccess();
 
