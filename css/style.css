@@ -2681,3 +2681,14 @@ body.nav-locked .server-item,
 body.nav-locked .ch-item {
     cursor: progress;
 }
+
+/* Souris hors de LightCall : les boutons de l'appel disparaissent (fondu rapide, sans délai) */
+#call-panel.call-active #controls,
+#call-panel.call-active #fullscreenBtn {
+    transition: opacity 0.2s ease;
+}
+body.mouse-outside #call-panel.call-active #controls,
+body.mouse-outside #call-panel.call-active #fullscreenBtn {
+    opacity: 0;
+    pointer-events: none;
+}

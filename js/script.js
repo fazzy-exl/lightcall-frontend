@@ -3364,6 +3364,17 @@ document.addEventListener("click", (e) => {
     }, true);
 })();
 
+// --- Les boutons de l'appel disparaissent quand la souris sort de LightCall ---
+(function setupHideControlsOnLeave() {
+    const root = document.documentElement;
+    root.addEventListener("mouseleave", () => document.body.classList.add("mouse-outside"));
+    root.addEventListener("mouseenter", () => document.body.classList.remove("mouse-outside"));
+    // sécurité : si la souris bouge dans la fenêtre, les boutons sont forcément visibles
+    document.addEventListener("mousemove", () => {
+        if (document.body.classList.contains("mouse-outside")) document.body.classList.remove("mouse-outside");
+    }, { passive: true });
+})();
+
 
 
 
