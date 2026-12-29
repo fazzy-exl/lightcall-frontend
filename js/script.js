@@ -2904,9 +2904,10 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
     }
 
     async function check() {
-        if (shown) return;
+        if (shown || document.hidden) return;
         try {
-            const res = await fetch("/", { cache: "no-store" });
+            // "?_=" + l'heure : force une vraie requête, même si le service worker a une copie en cache
+            const res = await fetch("/?_=" + Date.now(), { cache: "no-store" });
             if (!res.ok) return;
             const html = await res.text();
             const latest = html.match(/script\.js\?v=(\d+)/)?.[1];
@@ -2914,7 +2915,10 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
         } catch (e) { /* hors ligne : on réessaiera */ }
     }
 
-    setInterval(check, 5 * 60 * 1000);
+    setTimeout(check, 5000);            // première vérification peu après le démarrage
+    setInterval(check, 20 * 1000);      // puis toutes les 20 secondes
+    window.addEventListener("focus", check);
+    window.addEventListener("online", check);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
 })();
 
