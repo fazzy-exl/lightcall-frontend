@@ -2530,22 +2530,28 @@ function pickBubbleSource() {
     return null;
 }
 
+let bubbleMinimized = false;
+
 function updateCallBubble() {
     const bubble = document.getElementById("call-video-bubble");
     const miniBar = document.getElementById("mini-call-bar");
     const callPanel = document.getElementById("call-panel");
+    const restoreBtn = document.getElementById("bubble-restore-btn");
     if (!bubble || !callPanel) return;
 
     const inBackgroundCall = callPanel.classList.contains("call-active") && callPanel.style.display === "none";
 
     if (!inBackgroundCall) {
+        bubbleMinimized = false;   // on revient à l'appel ou on le quitte : on repart à zéro
         bubble.classList.add("hidden");
+        if (restoreBtn) restoreBtn.classList.add("hidden");
         return;
     }
 
     const source = pickBubbleSource();
 
     if (!source) {
+        if (restoreBtn) restoreBtn.classList.add("hidden");
         // Appel audio seulement : on garde le mini-call-bar texte, pas de bulle vidéo
         bubble.classList.add("hidden");
         if (miniBar) miniBar.classList.remove("hidden");
@@ -2554,6 +2560,14 @@ function updateCallBubble() {
 
     // Une source vidéo existe : la bulle remplace le mini-call-bar texte
     if (miniBar) miniBar.classList.add("hidden");
+
+    // Bulle cachée par l'utilisateur : on affiche seulement le petit bouton pour la rouvrir
+    if (bubbleMinimized) {
+        bubble.classList.add("hidden");
+        if (restoreBtn) restoreBtn.classList.remove("hidden");
+        return;
+    }
+    if (restoreBtn) restoreBtn.classList.add("hidden");
 
     const sourceVideo = source.querySelector("video");
     const bubbleVideo = document.getElementById("bubble-video");
@@ -3207,6 +3221,46 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
         if (idle && !wasIdle) randomizeSpots();
         wasIdle = idle;
     }).observe(panel, { attributes: true, attributeFilter: ["class"] });
+})();
+
+// --- Cacher la bulle d'appel / la rouvrir avec le bouton en bas à droite ---
+(function setupBubbleMinimize() {
+    const bubble = document.getElementById("call-video-bubble");
+    if (!bubble) return;
+
+    // Bouton "cacher" : sur la bulle, du côté où elle est collée
+    const hideBtn = document.createElement("button");
+    hideBtn.id = "bubble-hide-btn";
+    hideBtn.title = "Cacher l'appel";
+    hideBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+            <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>`;
+    hideBtn.addEventListener("pointerdown", (e) => e.stopPropagation()); // ne pas déclencher le déplacement
+    hideBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        bubbleMinimized = true;
+        updateCallBubble();
+    });
+    bubble.appendChild(hideBtn);
+
+    // Bouton rond en bas à droite pour rouvrir la bulle
+    const restoreBtn = document.createElement("button");
+    restoreBtn.id = "bubble-restore-btn";
+    restoreBtn.className = "hidden";
+    restoreBtn.title = "Afficher l'appel";
+    restoreBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+        </svg>
+        <span class="live-dot"></span>`;
+    restoreBtn.addEventListener("click", () => {
+        bubbleMinimized = false;
+        updateCallBubble();
+    });
+    document.body.appendChild(restoreBtn);
 })();
 
 // Charger au démarrage
