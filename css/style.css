@@ -2490,7 +2490,7 @@ body.has-dev-banner #call-video-bubble {
     background: transparent;
     flex-direction: column;
     align-items: center;
-    gap: 14px;
+    gap: 28px;
 }
 #call-panel:not(.call-active) #controls::after {
     content: "Tu n'es pas connecté à ce salon";
