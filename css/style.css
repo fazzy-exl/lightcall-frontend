@@ -2675,3 +2675,9 @@ body.has-dev-banner #call-video-bubble {
 .server-item.active-server {
     cursor: default;
 }
+
+/* Pendant un chargement : curseur "ça charge" sur les serveurs et les salons */
+body.nav-locked .server-item,
+body.nav-locked .ch-item {
+    cursor: progress;
+}

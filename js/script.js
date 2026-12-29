@@ -3323,6 +3323,47 @@ document.addEventListener("click", (e) => {
     e.stopImmediatePropagation();
 }, true);
 
+// --- Verrou de navigation : pendant qu'un serveur ou un salon charge, on ne peut pas en ouvrir un autre ---
+(function setupNavigationLock() {
+    let busy = 0;
+
+    function lock() {
+        busy++;
+        document.body.classList.add("nav-locked");
+    }
+    function unlock() {
+        busy = Math.max(0, busy - 1);
+        if (!busy) document.body.classList.remove("nav-locked");
+    }
+
+    // Entoure une fonction : tant qu'elle n'a pas fini de charger, le verrou reste actif
+    function wrap(name) {
+        const original = window[name];
+        if (typeof original !== "function") return;
+        window[name] = function (...args) {
+            const result = original.apply(this, args);
+            if (result && typeof result.then === "function") {
+                lock();
+                let released = false;
+                const release = () => { if (!released) { released = true; unlock(); } };
+                setTimeout(release, 8000);          // sécurité : jamais bloqué plus de 8 s
+                result.then(release, release);
+            }
+            return result;
+        };
+    }
+    ["loadServerByCode", "loadServer", "openTextChannel", "openVoiceChannel"].forEach(wrap);
+
+    // Pendant le chargement, les clics sur les serveurs et les salons sont ignorés
+    document.addEventListener("click", (e) => {
+        if (!document.body.classList.contains("nav-locked")) return;
+        if (e.target.closest(".server-item, .ch-item")) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }
+    }, true);
+})();
+
 
 
 
