@@ -2655,3 +2655,12 @@ body.has-dev-banner #call-video-bubble {
 @media (prefers-reduced-motion: reduce) {
     #bubble-restore-btn, #bubble-restore-btn::after { animation: none; }
 }
+
+/* Coins noirs autour des caméras : le cadre découpe la vidéo, la vidéo n'a plus son propre arrondi */
+.video-container {
+    overflow: hidden;
+}
+.video-container video,
+.video-container .call-video {
+    border-radius: 0 !important;
+}
