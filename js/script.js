@@ -459,7 +459,14 @@ function leaveCall() {
         return;
     }
 
-    // Appel quitté depuis la bulle / un autre salon : on ferme comme avant
+    // Appel quitté depuis la bulle pendant qu'on est sur un salon texte (ou ailleurs) :
+    // on ne touche pas à l'écran, on retire seulement la surbrillance du salon vocal
+    if (!viewingCall) {
+        document.querySelectorAll(".ch-item.active-voice").forEach(el => el.classList.remove("active-voice"));
+        return;
+    }
+
+    // Sur la page de l'appel, mais sans salon connu : on ferme comme avant
     callPanel.classList.remove("active");
     callPanel.style.display = "";
     document.getElementById("chat-placeholder").style.display = "";
