@@ -2512,3 +2512,39 @@ body.has-dev-banner #call-video-bubble {
         animation: none !important;
     }
 }
+
+/* =============================================
+   FOND VIVANT QUAND ON N'EST PAS DANS L'APPEL
+============================================= */
+#call-panel {
+    position: relative;
+    isolation: isolate;
+}
+
+#call-panel::before {
+    content: "";
+    position: absolute;
+    inset: -25%;
+    z-index: -1;
+    pointer-events: none;
+    background:
+            radial-gradient(48% 48% at 24% 32%, rgba(255, 77, 143, 0.50), transparent 72%),
+            radial-gradient(46% 46% at 76% 68%, rgba(255, 124, 42, 0.44), transparent 72%),
+            radial-gradient(34% 34% at 72% 22%, rgba(255, 179, 71, 0.26), transparent 72%),
+            radial-gradient(30% 30% at 50% 50%, rgba(255, 100, 100, 0.12), transparent 75%);
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    animation: callIdleDrift 18s ease-in-out infinite alternate;
+}
+
+#call-panel:not(.call-active)::before { opacity: 1; }
+#call-panel.call-active::before { animation-play-state: paused; }
+
+@keyframes callIdleDrift {
+    from { transform: translate3d(-3%, -2%, 0) scale(1); }
+    to   { transform: translate3d(3%, 2%, 0) scale(1.08) rotate(4deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #call-panel::before { animation: none; }
+}
