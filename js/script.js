@@ -2911,29 +2911,36 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
     let shown = false;
 
     function showUpdateBanner() {
-        const inCall = typeof localStream !== "undefined" && !!localStream;
-        const bar = document.createElement("div");
-        bar.className = "update-banner";
+        if (document.getElementById("update-pill")) return;
 
-        const text = document.createElement("span");
-        text.textContent = inCall
-            ? "Nouvelle version disponible (recharge quand ton appel est terminé)"
-            : "Nouvelle version de LightCall disponible";
+        const pill = document.createElement("button");
+        pill.id = "update-pill";
+        pill.type = "button";
+        pill.title = "Une nouvelle version de LightCall est disponible";
+        pill.innerHTML = `
+            <span class="update-dot"></span>
+            <span class="update-label">Mise à jour</span>
+            <span class="update-action">Recharger</span>`;
 
-        const btn = document.createElement("button");
-        btn.textContent = "Recharger";
-        btn.onclick = () => {
-            if (inCall && !confirm("Tu es en appel, recharger va te déconnecter. Continuer ?")) return;
+        let armed = false;
+        pill.addEventListener("click", () => {
+            const inCall = document.getElementById("call-panel")?.classList.contains("call-active");
+            // En appel : un premier clic prévient, un deuxième clic recharge
+            if (inCall && !armed) {
+                armed = true;
+                pill.classList.add("armed");
+                pill.querySelector(".update-action").textContent = "Coupera l'appel, recliquer pour confirmer";
+                setTimeout(() => {
+                    armed = false;
+                    pill.classList.remove("armed");
+                    pill.querySelector(".update-action").textContent = "Recharger";
+                }, 4000);
+                return;
+            }
             location.reload();
-        };
+        });
 
-        const close = document.createElement("button");
-        close.className = "update-banner-close";
-        close.textContent = "×";
-        close.onclick = () => bar.remove();
-
-        bar.append(text, btn, close);
-        document.body.appendChild(bar);
+        document.body.appendChild(pill);
     }
 
     async function check() {
