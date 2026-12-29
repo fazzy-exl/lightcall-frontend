@@ -2695,11 +2695,11 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 
 /* Pastille discrète "Mise à jour" en haut à droite, à côté de la bulle de compte */
 #update-pill {
-    --update-pill-right: 72px;   /* distance du bord droit : augmente-la pour la décaler vers la gauche */
-    position: fixed;
-    top: 17px;
+    --update-pill-right: 92px;   /* bulle : right 20 + largeur 60 + 12 d'espace */
+    position: absolute;
+    top: 35px;                   /* bulle : top 20 + moitié de 60, moins la moitié de la pastille (15) */
     right: var(--update-pill-right);
-    z-index: 9600;
+    z-index: 99;                 /* sous la bulle (100) : quand son menu s'ouvre, il passe par-dessus */
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2744,7 +2744,6 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     opacity: 1;
     margin-left: 0;
 }
-body.has-dev-banner #update-pill { top: 53px; }
 
 @keyframes updateDot {
     0%   { box-shadow: 0 0 0 0 rgba(255, 124, 42, 0.55); }

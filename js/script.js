@@ -2940,7 +2940,9 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
             location.reload();
         });
 
-        document.body.appendChild(pill);
+        // Dans la même zone que la bulle de compte, pour avoir les mêmes repères qu'elle
+        const host = document.getElementById("user-icon")?.parentElement || document.body;
+        host.appendChild(pill);
     }
 
     async function check() {
