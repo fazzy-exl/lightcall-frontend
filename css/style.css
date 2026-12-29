@@ -384,9 +384,21 @@ h1 {
     align-items: center;
     gap: 8px;
     padding: 1.05rem;
-    border-bottom: 1px solid #2a2a2a;
     flex-shrink: 0;
     background: #111;
+    position: relative;
+}
+
+/* La ligne du bas s'efface en douceur avant d'arriver à la bulle */
+#chat-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(90deg, #2a2a2a 0%, #2a2a2a 55%, transparent 100%);
+    pointer-events: none;
 }
 #chat-header-hash {
     font-size: 1.3rem;
