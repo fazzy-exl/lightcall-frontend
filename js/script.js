@@ -1555,8 +1555,13 @@ function toSlug(name) {
         .replace(/^-|-$/g, ""); // retire les tirets au début/fin
 }
 
+let serverLoadingCode = null; // code du serveur en cours de chargement
+
 async function loadServerByCode(inviteCode) {
     showPage("page-server-view");
+    serverLoadingCode = inviteCode;
+    let retrying = false;
+    setTimeout(() => { if (serverLoadingCode === inviteCode) serverLoadingCode = null; }, 15000); // sécurité : jamais bloqué plus de 15 s
     currentServerCode = inviteCode;
     currentChannelId = null;
     lastMessageUserId = null;
@@ -1585,6 +1590,7 @@ async function loadServerByCode(inviteCode) {
         const res = await fetch(`${API}/servers/by-code/${inviteCode}/full`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        if (currentServerCode !== inviteCode) return; // tu as changé de serveur entre-temps : cette réponse est périmée
 
         if (!data || data.error) {
             if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#f04747;">Erreur de chargement</div>`;
@@ -1649,7 +1655,13 @@ async function loadServerByCode(inviteCode) {
     } catch (err) {
         console.error("Erreur loadServerByCode:", err);
         if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#faa61a;">Reconnexion...</div>`;
-        setTimeout(() => loadServerByCode(inviteCode), 2000);
+        retrying = true;
+        setTimeout(() => {
+            if (currentServerCode === inviteCode) loadServerByCode(inviteCode);
+            else if (serverLoadingCode === inviteCode) serverLoadingCode = null;
+        }, 2000);
+    } finally {
+        if (!retrying && serverLoadingCode === inviteCode) serverLoadingCode = null;
     }
 
     // FIX : remettre le highlight du salon vocal actif (seulement si on est vraiment dans l'appel)
@@ -3289,13 +3301,21 @@ document.addEventListener("click", (e) => {
     }
 }, true); // "true" = passe
 
-// --- Le serveur où on est déjà n'est plus cliquable ---
+// --- Le serveur déjà ouvert (ou en cours de chargement) n'est plus cliquable ---
 document.addEventListener("click", (e) => {
     const item = e.target.closest(".server-item");
-    if (!item || !item.classList.contains("active-server")) return;
+    if (!item) return;
+
+    // En cours de chargement : on ignore les clics en plus
+    if (serverLoadingCode && item.dataset.serverInviteCode === serverLoadingCode) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+    }
+
+    if (!item.classList.contains("active-server")) return;
 
     // On ne bloque que si la page du serveur est vraiment affichée
-    // (sinon, depuis les paramètres ou l'accueil, l'icône doit te ramener au serveur)
     const page = document.getElementById("page-server-view");
     if (!page || page.getClientRects().length === 0) return;
 
