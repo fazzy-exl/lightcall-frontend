@@ -2384,36 +2384,99 @@ body.has-dev-banner #call-video-bubble {
 @keyframes serverSpin { to { transform: rotate(360deg); } }
 
 /* =============================================
-   BOUTON REJOINDRE
+   BOUTON REJOINDRE (animé)
 ============================================= */
+@property --join-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
 #call-panel #joinBtn {
-    padding: 14px 34px !important;
+    position: relative;
+    padding: 14px 36px !important;
     font-size: 1.05rem !important;
     font-weight: 700;
+    letter-spacing: 0.2px;
     color: #fff;
     border: none;
     border-radius: 999px;
     cursor: pointer;
-    background: linear-gradient(135deg, #ff4d8f, #ff7c2a) !important;
+    background: linear-gradient(110deg, #ff4d8f 0%, #ff7c2a 50%, #ff4d8f 100%) !important;
+    background-size: 200% 100% !important;
+    background-position: 0% 0 !important;
     box-shadow: 0 6px 24px rgba(255, 100, 60, 0.35);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    transition: transform 0.2s cubic-bezier(.2, .8, .2, 1),
+    box-shadow 0.25s ease,
+    filter 0.25s ease,
+    background-position 0.7s ease;
+    animation: joinIn 0.6s cubic-bezier(.16, 1, .3, 1) both,
+    joinBreathe 3.6s ease-in-out 0.6s infinite;
 }
+
 #call-panel #joinBtn svg {
     width: 22px;
     height: 22px;
     vertical-align: middle;
     margin-right: 10px;
 }
-#call-panel #joinBtn:hover {
-    transform: translateY(-2px) scale(1.03);
-    box-shadow: 0 10px 30px rgba(255, 100, 60, 0.5);
-    filter: brightness(1.08);
+
+/* Halo qui tourne derrière le bouton */
+#call-panel #joinBtn::before {
+    content: "";
+    position: absolute;
+    inset: -6px -10px;
+    z-index: -1;
+    border-radius: 999px;
+    background: conic-gradient(from var(--join-angle), #ff4d8f, #ff7c2a, #ffb347, #ff4d8f);
+    filter: blur(16px);
+    opacity: 0.5;
+    pointer-events: none;
+    animation: joinAurora 6s linear infinite;
+    transition: opacity 0.3s ease;
 }
+
+/* Onde qui sort du bouton */
+#call-panel #joinBtn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    border: 2px solid rgba(255, 140, 70, 0.7);
+    opacity: 0;
+    pointer-events: none;
+    animation: joinRipple 2.8s cubic-bezier(.2, .6, .3, 1) 1s infinite;
+}
+
+#call-panel #joinBtn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 32px rgba(255, 100, 60, 0.55);
+    filter: brightness(1.07);
+    background-position: 100% 0 !important;
+}
+#call-panel #joinBtn:hover::before { opacity: 0.85; }
 #call-panel #joinBtn:active { transform: scale(0.97); }
-#call-panel #joinBtn:disabled {
-    opacity: 0.6;
-    cursor: default;
-    transform: none;
+
+/* Connexion en cours (le micro s'active) */
+#call-panel #joinBtn:disabled { cursor: default; }
+#call-panel #joinBtn:disabled::before { opacity: 0.85; animation-duration: 1.4s; }
+#call-panel #joinBtn:disabled::after { animation: none; }
+
+@keyframes joinIn {
+    from { opacity: 0; translate: 0 14px; scale: 0.9; }
+    to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+@keyframes joinBreathe {
+    0%, 100% { scale: 1; }
+    50%      { scale: 1.035; }
+}
+@keyframes joinAurora {
+    to { --join-angle: 360deg; }
+}
+@keyframes joinRipple {
+    0%   { transform: scale(1, 1); opacity: 0.65; }
+    70%  { opacity: 0; }
+    100% { transform: scale(1.22, 1.75); opacity: 0; }
 }
 
 /* Pas connecté : le bouton est au centre de la page, avec une petite phrase */
@@ -2422,6 +2485,7 @@ body.has-dev-banner #call-video-bubble {
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
+    isolation: isolate;
     padding: 0;
     background: transparent;
     flex-direction: column;
@@ -2432,4 +2496,19 @@ body.has-dev-banner #call-video-bubble {
     content: "Tu n'es pas connecté à ce salon";
     color: #888;
     font-size: 0.85rem;
+    animation: joinHintIn 0.8s ease 0.4s both;
+}
+@keyframes joinHintIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+/* Respecte le réglage "réduire les animations" de Windows */
+@media (prefers-reduced-motion: reduce) {
+    #call-panel #joinBtn,
+    #call-panel #joinBtn::before,
+    #call-panel #joinBtn::after,
+    #call-panel:not(.call-active) #controls::after {
+        animation: none !important;
+    }
 }
