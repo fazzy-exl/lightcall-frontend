@@ -2707,9 +2707,9 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 
 /* Pastille discrète "Mise à jour" en haut à droite, à côté de la bulle de compte */
 #update-pill {
-    --update-pill-right: 92px;   /* bulle : right 20 + largeur 60 + 12 d'espace */
+    --update-pill-right: 104px;  /* bulle : right 20 + largeur 70 + 14 d'espace */
     position: absolute;
-    top: 35px;                   /* bulle : top 20 + moitié de 60, moins la moitié de la pastille (15) */
+    top: 40px;                   /* centre de la bulle (55) moins la moitié de la pastille (15) */
     right: var(--update-pill-right);
     z-index: 99;                 /* sous la bulle (100) : quand son menu s'ouvre, il passe par-dessus */
     display: flex;
