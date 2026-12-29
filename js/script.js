@@ -222,8 +222,9 @@ async function loadServer(serverId) {
         if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#faa61a;">Reconnexion...</div>`;
         setTimeout(() => loadServer(serverId), 2000);
     }
-    // FIX : remettre le highlight du salon vocal actif
-    if (activeVoiceChannelId) {
+    // FIX : remettre le highlight du salon vocal actif (seulement si on est vraiment dans l'appel)
+    const stillInCall = document.getElementById("call-panel")?.classList.contains("call-active");
+    if (activeVoiceChannelId && stillInCall) {
         const activeItem = document.querySelector(`.ch-item[data-channel-id="${activeVoiceChannelId}"]`);
         if (activeItem) activeItem.classList.add("active-voice");
     }
@@ -1644,8 +1645,9 @@ async function loadServerByCode(inviteCode) {
         setTimeout(() => loadServerByCode(inviteCode), 2000);
     }
 
-    // FIX : remettre le highlight du salon vocal actif
-    if (activeVoiceChannelId) {
+    // FIX : remettre le highlight du salon vocal actif (seulement si on est vraiment dans l'appel)
+    const stillInCall = document.getElementById("call-panel")?.classList.contains("call-active");
+    if (activeVoiceChannelId && stillInCall) {
         const activeItem = document.querySelector(`.ch-item[data-channel-id="${activeVoiceChannelId}"]`);
         if (activeItem) activeItem.classList.add("active-voice");
     }
