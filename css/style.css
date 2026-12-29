@@ -2382,3 +2382,54 @@ body.has-dev-banner #call-video-bubble {
     animation: serverSpin 0.9s linear infinite;
 }
 @keyframes serverSpin { to { transform: rotate(360deg); } }
+
+/* =============================================
+   BOUTON REJOINDRE
+============================================= */
+#call-panel #joinBtn {
+    padding: 14px 34px !important;
+    font-size: 1.05rem !important;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #ff4d8f, #ff7c2a) !important;
+    box-shadow: 0 6px 24px rgba(255, 100, 60, 0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+#call-panel #joinBtn svg {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+    margin-right: 10px;
+}
+#call-panel #joinBtn:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 10px 30px rgba(255, 100, 60, 0.5);
+    filter: brightness(1.08);
+}
+#call-panel #joinBtn:active { transform: scale(0.97); }
+#call-panel #joinBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
+/* Pas connecté : le bouton est au centre de la page, avec une petite phrase */
+#call-panel:not(.call-active) #controls {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0;
+    background: transparent;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+#call-panel:not(.call-active) #controls::after {
+    content: "Tu n'es pas connecté à ce salon";
+    color: #888;
+    font-size: 0.85rem;
+}

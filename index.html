@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LightCall</title>
-    <link rel="stylesheet" href="/css/style.css?v=1798490730">
+    <link rel="stylesheet" href="/css/style.css?v=1798525010">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/images/icon-192.png">
     <link rel="apple-touch-icon" href="/images/icon-180.png">
@@ -146,7 +146,13 @@
                 </div>
                 <div id="videos"></div>
                 <div id="controls">
-                    <button id="joinBtn" style="background:#43b581;">Rejoindre</button>
+                    <button id="joinBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                        </svg>
+                        Rejoindre
+                    </button>
 
                     <button id="toggleMicBtn" class="ctrl-btn" title="Couper / activer le micro" aria-label="Micro">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -525,8 +531,8 @@
     <div id="bubble-resize-handle" title="Redimensionner"></div>
 </div>
 
-<script src="/js/script.js?v=1798490730"></script>
-<script src="/js/call.js?v=1798490730"></script>
+<script src="/js/script.js?v=1798525010"></script>
+<script src="/js/call.js?v=1798525010"></script>
 <div id="toast"></div>
 </body>
 </html>
