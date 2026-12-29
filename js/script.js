@@ -1557,11 +1557,177 @@ function toSlug(name) {
 
 let serverLoadingCode = null; // code du serveur en cours de chargement
 
+// =====================================================
+// CHARGEMENT DES SERVEURS : cache + préchargement
+// =====================================================
+const serverCache = {};     // code d'invitation -> données complètes du serveur
+const serverFetches = {};   // requêtes en cours (évite les doublons)
+
+function fetchServerFull(code) {
+    if (!serverFetches[code]) {
+        serverFetches[code] = fetch(`${API}/servers/by-code/${code}/full`)
+            .then(res => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .finally(() => { delete serverFetches[code]; });
+    }
+    return serverFetches[code];
+}
+
+// Précharge un serveur dès que la souris passe dessus (avant même le clic)
+function prefetchServer(code) {
+    if (!code || serverCache[code] || serverFetches[code]) return;
+    fetchServerFull(code)
+        .then(data => { if (data && !data.error) serverCache[code] = data; })
+        .catch(() => {});
+}
+["mouseover", "pointerdown"].forEach(evt =>
+    document.addEventListener(evt, (e) => {
+        prefetchServer(e.target.closest?.(".server-item")?.dataset.serverInviteCode);
+    }, { passive: true })
+);
+
+// Préchargement doux de tous les serveurs peu après le démarrage
+window.addEventListener("load", () => setTimeout(() => {
+    document.querySelectorAll(".server-item").forEach((el, i) =>
+        setTimeout(() => prefetchServer(el.dataset.serverInviteCode), i * 400));
+}, 4000));
+
+// À la déconnexion, on vide le cache (il ne doit jamais passer à un autre compte)
+document.getElementById("logout-btn")?.addEventListener("click", () => {
+    for (const k in serverCache) delete serverCache[k];
+});
+
+// Affiche un serveur : "instant" = sans les petites animations d'apparition
+function renderServerData(data, inviteCode, instant) {
+    const textList = document.getElementById("text-channels");
+    const voiceList = document.getElementById("voice-channel-list");
+
+    currentServerId = data.id;
+
+    // Tables userId -> avatar_url / username, utilisées par call.js
+    window.memberAvatars = {};
+    window.memberNames = {};
+    (data.members || []).forEach(m => {
+        window.memberAvatars[m.id] = m.avatar_url;
+        window.memberNames[m.id] = m.username;
+    });
+
+    document.querySelectorAll(".server-item").forEach(el => el.classList.remove("active-server"));
+    document.querySelector(`.server-item[data-server-id="${data.id}"]`)?.classList.add("active-server");
+
+    const sidebarName = document.getElementById("server-sidebar-name");
+    if (sidebarName) sidebarName.textContent = data.name;
+
+    const reveal = (div, index) => {
+        if (instant) { div.classList.add("visible"); return; }
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            setTimeout(() => div.classList.add("visible"), index * 25);
+        }));
+    };
+
+    if (textList) {
+        textList.innerHTML = "";
+        if (!data.text_channels?.length) {
+            textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#888;">Aucun salon</div>`;
+        } else {
+            data.text_channels.forEach((ch, index) => {
+                const div = document.createElement("div");
+                div.className = "ch-item";
+                div.dataset.channelId = ch.id;
+                div.innerHTML = `<span class="ch-icon">#</span>${ch.name}`;
+                div.onclick = () => openTextChannel(ch.id, ch.name);
+                textList.appendChild(div);
+                reveal(div, index);
+            });
+        }
+    }
+
+    if (voiceList) {
+        voiceList.innerHTML = "";
+        if (!data.voice_channels?.length) {
+            voiceList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#888;">Aucun salon</div>`;
+        } else {
+            data.voice_channels.forEach((ch, index) => {
+                const div = document.createElement("div");
+                div.className = "ch-item";
+                div.dataset.channelId = ch.id;
+                div.innerHTML = `<span class="ch-icon">🔊</span>${ch.name}`;
+                div.onclick = () => openVoiceChannel(ch.id, ch.name);
+                voiceList.appendChild(div);
+                reveal(div, index);
+            });
+        }
+    }
+}
+
+// Remet les surbrillances des salons après un nouvel affichage de la liste
+function reapplyChannelHighlights() {
+    if (currentChannelId) {
+        document.querySelector(`.ch-item[data-channel-id="${currentChannelId}"]`)?.classList.add("active");
+    }
+    const inCall = document.getElementById("call-panel")?.classList.contains("call-active");
+    if (activeVoiceChannelId && inCall) {
+        document.querySelector(`.ch-item[data-channel-id="${activeVoiceChannelId}"]`)?.classList.add("active-voice");
+    }
+}
+
+// Après l'affichage : surbrillances et réouverture du dernier salon
+function finishServerLoad(inviteCode) {
+    const stillInCall = document.getElementById("call-panel")?.classList.contains("call-active");
+    if (activeVoiceChannelId && stillInCall) {
+        document.querySelector(`.ch-item[data-channel-id="${activeVoiceChannelId}"]`)?.classList.add("active-voice");
+    }
+
+    // Filet de sécurité : la liste des serveurs peut arriver un peu après
+    setTimeout(() => {
+        document.querySelectorAll(".server-item").forEach(el => el.classList.remove("active-server"));
+        document.querySelector(`.server-item[data-server-invite-code="${inviteCode}"]`)?.classList.add("active-server");
+    }, 300);
+
+    // Te remet dans le salon vocal (avec le bouton Rejoindre) seulement si tu y étais
+    const saved = localStorage.getItem("lastChannel");
+    if (saved) {
+        const ch = JSON.parse(saved);
+        if (ch && ch.type === "voice" && ch.serverCode === inviteCode &&
+            !document.getElementById("call-panel").classList.contains("call-active")) {
+            setTimeout(() => openVoiceChannel(ch.id, ch.name, false), 0);
+            return;
+        }
+    }
+
+    // Sinon : rouvre le dernier salon textuel de CE serveur
+    const last = getLastTextChannels()[inviteCode];
+    if (last) {
+        setTimeout(() => {
+            if (currentServerCode !== inviteCode) return;
+            if (document.querySelector(`#text-channels .ch-item[data-channel-id="${last.id}"]`)) {
+                openTextChannel(last.id, last.name);
+            }
+        }, 0);
+    }
+}
+
+// Met le serveur à jour en arrière-plan ; ne redessine que si quelque chose a changé
+function refreshServerInBackground(inviteCode) {
+    fetchServerFull(inviteCode).then(fresh => {
+        if (!fresh || fresh.error) return;
+        const old = serverCache[inviteCode];
+        serverCache[inviteCode] = fresh;
+        if (currentServerCode !== inviteCode) return;
+        if (JSON.stringify(old) === JSON.stringify(fresh)) return;
+        renderServerData(fresh, inviteCode, true);
+        reapplyChannelHighlights();
+    }).catch(() => { /* on garde ce qui est affiché */ });
+}
+
 async function loadServerByCode(inviteCode) {
     showPage("page-server-view");
     serverLoadingCode = inviteCode;
     let retrying = false;
-    setTimeout(() => { if (serverLoadingCode === inviteCode) serverLoadingCode = null; }, 15000); // sécurité : jamais bloqué plus de 15 s
+    setTimeout(() => { if (serverLoadingCode === inviteCode) serverLoadingCode = null; }, 15000); // sécurité
+
     currentServerCode = inviteCode;
     currentChannelId = null;
     lastMessageUserId = null;
@@ -1584,74 +1750,25 @@ async function loadServerByCode(inviteCode) {
     if (chatPlaceholder) chatPlaceholder.style.display = "";
 
     const textList = document.getElementById("text-channels");
-    const voiceList = document.getElementById("voice-channel-list");
+    const cached = serverCache[inviteCode];
 
     try {
-        const res = await fetch(`${API}/servers/by-code/${inviteCode}/full`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        if (currentServerCode !== inviteCode) return; // tu as changé de serveur entre-temps : cette réponse est périmée
-
-        if (!data || data.error) {
-            if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#f04747;">Erreur de chargement</div>`;
-            return;
-        }
-
-        currentServerId = data.id;
-
-        // Tables userId -> avatar_url / username, utilisées par call.js
-        // pour les tuiles vidéo et par la bulle d'appel flottante
-        window.memberAvatars = {};
-        window.memberNames = {};
-        (data.members || []).forEach(m => {
-            window.memberAvatars[m.id] = m.avatar_url;
-            window.memberNames[m.id] = m.username;
-        });
-
-        // FIX : highlight du serveur actif
-        document.querySelectorAll(".server-item").forEach(el => el.classList.remove("active-server"));
-        const activeServer = document.querySelector(`.server-item[data-server-id="${data.id}"]`);
-        if (activeServer) activeServer.classList.add("active-server");
-
-        const sidebarName = document.getElementById("server-sidebar-name");
-        if (sidebarName) sidebarName.textContent = data.name;
-
-        if (textList) {
-            textList.innerHTML = "";
-            if (!data.text_channels?.length) {
-                textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#888;">Aucun salon</div>`;
-            } else {
-                data.text_channels.forEach((ch, index) => {
-                    const div = document.createElement("div");
-                    div.className = "ch-item";
-                    div.dataset.channelId = ch.id;
-                    div.innerHTML = `<span class="ch-icon">#</span>${ch.name}`;
-                    div.onclick = () => openTextChannel(ch.id, ch.name);
-                    textList.appendChild(div);
-                    requestAnimationFrame(() => requestAnimationFrame(() => {
-                        setTimeout(() => div.classList.add("visible"), index * 60);
-                    }));
-                });
+        if (cached) {
+            // Affichage immédiat avec ce qu'on a déjà, puis mise à jour discrète
+            renderServerData(cached, inviteCode, true);
+            finishServerLoad(inviteCode);
+            refreshServerInBackground(inviteCode);
+        } else {
+            const data = await fetchServerFull(inviteCode);
+            if (currentServerCode !== inviteCode) return; // tu as changé de serveur entre-temps
+            if (!data || data.error) {
+                if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#f04747;">Erreur de chargement</div>`;
+                return;
             }
+            serverCache[inviteCode] = data;
+            renderServerData(data, inviteCode, false);
+            finishServerLoad(inviteCode);
         }
-
-        if (voiceList) {
-            voiceList.innerHTML = "";
-            if (!data.voice_channels?.length) {
-                voiceList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#888;">Aucun salon</div>`;
-            } else {
-                data.voice_channels.forEach((ch, index) => {
-                    const div = document.createElement("div");
-                    div.className = "ch-item";
-                    div.dataset.channelId = ch.id;
-                    div.innerHTML = `<span class="ch-icon">🔊</span>${ch.name}`;
-                    div.onclick = () => openVoiceChannel(ch.id, ch.name);
-                    voiceList.appendChild(div);
-                    setTimeout(() => div.classList.add("visible"), index * 50);
-                });
-            }
-        }
-
     } catch (err) {
         console.error("Erreur loadServerByCode:", err);
         if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#faa61a;">Reconnexion...</div>`;
@@ -1662,42 +1779,6 @@ async function loadServerByCode(inviteCode) {
         }, 2000);
     } finally {
         if (!retrying && serverLoadingCode === inviteCode) serverLoadingCode = null;
-    }
-
-    // FIX : remettre le highlight du salon vocal actif (seulement si on est vraiment dans l'appel)
-    const stillInCall = document.getElementById("call-panel")?.classList.contains("call-active");
-    if (activeVoiceChannelId && stillInCall) {
-        const activeItem = document.querySelector(`.ch-item[data-channel-id="${activeVoiceChannelId}"]`);
-        if (activeItem) activeItem.classList.add("active-voice");
-    }
-
-    // FIX : remettre le highlight du serveur actif après un refresh
-    setTimeout(() => {
-        document.querySelectorAll(".server-item").forEach(el => el.classList.remove("active-server"));
-        const activeServer = document.querySelector(`.server-item[data-server-invite-code="${inviteCode}"]`);
-        if (activeServer) activeServer.classList.add("active-server");
-    }, 300); // délai pour laisser le temps à loadServers() de remplir la liste
-
-    // Après un refresh : te remet dans le salon vocal (avec le bouton Rejoindre) seulement si tu y étais
-    const saved = localStorage.getItem("lastChannel");
-    if (saved) {
-        const ch = JSON.parse(saved);
-        if (ch && ch.type === "voice" && ch.serverCode === inviteCode &&
-            !document.getElementById("call-panel").classList.contains("call-active")) {
-            setTimeout(() => openVoiceChannel(ch.id, ch.name, false), 200);
-            return;
-        }
-    }
-
-    // Sinon : rouvre le dernier salon textuel de CE serveur
-    const last = getLastTextChannels()[inviteCode];
-    if (last) {
-        setTimeout(() => {
-            if (currentServerCode !== inviteCode) return; // tu as déjà changé de serveur entre-temps
-            if (document.querySelector(`#text-channels .ch-item[data-channel-id="${last.id}"]`)) {
-                openTextChannel(last.id, last.name);
-            }
-        }, 200);
     }
 }
 
