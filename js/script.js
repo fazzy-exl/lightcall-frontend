@@ -3289,6 +3289,25 @@ document.addEventListener("click", (e) => {
     }
 }, true); // "true" = passe
 
+// --- Le serveur où on est déjà n'est plus cliquable ---
+document.addEventListener("click", (e) => {
+    const item = e.target.closest(".server-item");
+    if (!item || !item.classList.contains("active-server")) return;
+
+    // On ne bloque que si la page du serveur est vraiment affichée
+    // (sinon, depuis les paramètres ou l'accueil, l'icône doit te ramener au serveur)
+    const page = document.getElementById("page-server-view");
+    if (!page || page.getClientRects().length === 0) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+}, true);
+
+
+
+
+
+
 // Charger au démarrage
 loadQuickAccess();
 

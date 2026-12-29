@@ -2670,3 +2670,8 @@ body.has-dev-banner #call-video-bubble {
 .ch-item.active-voice {
     cursor: default;
 }
+
+/* Serveur déjà ouvert : pas de main, il n'est plus cliquable */
+.server-item.active-server {
+    cursor: default;
+}
