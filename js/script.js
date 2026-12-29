@@ -3153,6 +3153,58 @@ window.adjustBubbleTopForBanner = adjustBubbleTopForBanner;
     })();
 })();
 
+// --- Fond de la page vocale : 3 taches de lumière qui changent de place à chaque apparition du bouton Rejoindre ---
+(function setupRandomCallSpots() {
+    const panel = document.getElementById("call-panel");
+    if (!panel) return;
+
+    // Zone visible (en % de la couche de fond) : on garde les taches à l'intérieur
+    const MIN = 22, MAX = 78;
+    const MIN_DIST = 46;         // distance minimale entre deux taches (en % de la hauteur)
+    const MIN_FROM_CENTER = 16;  // évite de mettre une tache pile derrière le bouton
+
+    function rand(min, max) { return min + Math.random() * (max - min); }
+
+    function pickSpots() {
+        const aspect = (panel.clientWidth && panel.clientHeight) ? panel.clientWidth / panel.clientHeight : 1.6;
+        const dist = (a, b) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
+
+        for (let attempt = 0; attempt < 80; attempt++) {
+            const spots = [];
+            let ok = true;
+            for (let i = 0; i < 3 && ok; i++) {
+                let placed = false;
+                for (let t = 0; t < 40 && !placed; t++) {
+                    const s = { x: rand(MIN, MAX), y: rand(MIN, MAX) };
+                    const farFromOthers = spots.every(o => dist(s, o) >= MIN_DIST);
+                    const farFromCenter = dist(s, { x: 50, y: 50 }) >= MIN_FROM_CENTER;
+                    if (farFromOthers && farFromCenter) { spots.push(s); placed = true; }
+                }
+                if (!placed) ok = false;
+            }
+            if (ok) return spots;
+        }
+        // Secours : positions bien réparties
+        return [{ x: 24, y: 32 }, { x: 76, y: 68 }, { x: 72, y: 22 }];
+    }
+
+    function randomizeSpots() {
+        pickSpots().forEach((s, i) => {
+            panel.style.setProperty(`--spot${i + 1}-x`, s.x.toFixed(1) + "%");
+            panel.style.setProperty(`--spot${i + 1}-y`, s.y.toFixed(1) + "%");
+        });
+    }
+
+    // Nouveau placement chaque fois que la page "pas connecté" apparaît
+    const isIdle = () => panel.classList.contains("active") && !panel.classList.contains("call-active");
+    let wasIdle = false;
+    new MutationObserver(() => {
+        const idle = isIdle();
+        if (idle && !wasIdle) randomizeSpots();
+        wasIdle = idle;
+    }).observe(panel, { attributes: true, attributeFilter: ["class"] });
+})();
+
 // Charger au démarrage
 loadQuickAccess();
 
