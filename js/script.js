@@ -759,6 +759,48 @@ if (confirmDelete) confirmDelete.onclick = () => {
         .then(() => { deleteConfirm.classList.add("hidden"); loadServers(); navigate("/"); });
 };
 
+// --- Quitter un serveur (sans le supprimer) ---
+const leaveOption = document.getElementById("leave-server-option");
+const leaveConfirm = document.getElementById("leave-server-confirm");
+const leaveText = document.getElementById("leave-server-text");
+
+if (leaveOption) leaveOption.onclick = () => {
+    contextMenu.classList.add("hidden");
+    leaveText.textContent = `Quitter le serveur "${selectedServerName}" ?`;
+    leaveConfirm.classList.remove("hidden");
+};
+
+const cancelLeave = document.getElementById("cancel-leave-server");
+if (cancelLeave) cancelLeave.onclick = () => leaveConfirm.classList.add("hidden");
+
+const confirmLeave = document.getElementById("confirm-leave-server");
+if (confirmLeave) confirmLeave.onclick = async () => {
+    leaveConfirm.classList.add("hidden");
+    try {
+        const res = await fetch(`${API}/servers/leave`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ server_id: selectedServerId, user_id: currentUserId })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            showToast(data.error || "Impossible de quitter le serveur", "#d9534f");
+            return;
+        }
+
+        // On oublie ce serveur dans le cache
+        for (const k in serverCache) {
+            if (String(serverCache[k].id) === String(selectedServerId)) delete serverCache[k];
+        }
+
+        showToast("Tu as quitté le serveur");
+        loadServers();
+        if (String(currentServerId) === String(selectedServerId)) navigate("/");
+    } catch (err) {
+        showToast("Erreur en quittant le serveur", "#d9534f");
+    }
+};
+
 const renameOption = document.getElementById("rename-server-option");
 if (renameOption) renameOption.onclick = () => {
     contextMenu.classList.add("hidden");
