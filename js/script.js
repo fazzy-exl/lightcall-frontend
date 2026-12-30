@@ -1723,6 +1723,7 @@ function refreshServerInBackground(inviteCode) {
 }
 
 async function loadServerByCode(inviteCode) {
+    if (!inviteCode || inviteCode === "undefined") return;   // pas de code : on ne charge rien
     showPage("page-server-view");
     serverLoadingCode = inviteCode;
     let retrying = false;
@@ -1771,6 +1772,11 @@ async function loadServerByCode(inviteCode) {
         }
     } catch (err) {
         console.error("Erreur loadServerByCode:", err);
+        if (err.message === "HTTP 404") {
+            // Le serveur n'existe pas : inutile de réessayer
+            if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#f04747;">Serveur introuvable</div>`;
+            return;
+        }
         if (textList) textList.innerHTML = `<div style="padding:8px 14px;font-size:0.8rem;color:#faa61a;">Reconnexion...</div>`;
         retrying = true;
         setTimeout(() => {
