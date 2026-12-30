@@ -1,4 +1,4 @@
-const API = "https://lightcall-backend.onrender.com";
+const API = "https://lightcall-backend-va.onrender.com";
 
 // -------------------------
 // Basculer entre login/register

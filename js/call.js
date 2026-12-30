@@ -25,7 +25,7 @@ function showReconnectBanner(show) {
 }
 
 function connectCallWs() {
-    ws = new WebSocket("wss://lightcall-backend.onrender.com");
+    ws = new WebSocket("wss://lightcall-backend-va.onrender.com");
     ws.onmessage = onCallMessage;
 
     ws.onopen = () => {

@@ -1,4 +1,4 @@
-const API = "https://lightcall-backend.onrender.com";
+const API = "https://lightcall-backend-va.onrender.com";
 
 let currentUserId = null;
 let currentChannelId = null;
@@ -30,7 +30,7 @@ if (savedId) currentUserId = savedId;
 let textWs;
 
 function connectTextWs() {
-    textWs = new WebSocket("wss://lightcall-backend.onrender.com");
+    textWs = new WebSocket("wss://lightcall-backend-va.onrender.com");
 
     textWs.onopen = () => {};
 
