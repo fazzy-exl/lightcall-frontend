@@ -3973,10 +3973,14 @@ document.addEventListener("click", (e) => {
         bubble.setAttribute("aria-expanded", String(open));
     }
 
-    // Clic sur la bulle elle-même (pas sur un futur bouton à l'intérieur) : ouvre ou ferme
+    // Clic sur la bulle : ouvre. Une fois ouverte, seul un clic sur l'éclair la referme.
     bubble.addEventListener("click", (e) => {
         if (e.target !== bubble) return;
-        setOpen(!bubble.classList.contains("open"));
+        if (!bubble.classList.contains("open")) { setOpen(true); return; }
+        const r = icon.getBoundingClientRect();
+        if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+            setOpen(false);
+        }
     });
 
     bubble.addEventListener("keydown", (e) => {
