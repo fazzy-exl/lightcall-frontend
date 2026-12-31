@@ -3651,6 +3651,13 @@ document.addEventListener("click", (e) => {
         chev: svg('<path d="m9 6 6 6-6 6"/>')
     };
 
+    Object.assign(ICONS, {
+        account: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
+        appearance: svg('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/>'),
+        av: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+        notifications: svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2z"/><path d="M10 21a2 2 0 0 0 4 0"/>')
+    });
+
     const pickerTitle = document.createElement("span");
     pickerTitle.className = "qa-picker-title";
     pickerTitle.textContent = "Ajouter un accès rapide";
@@ -3663,6 +3670,7 @@ document.addEventListener("click", (e) => {
     function buildPicker() {
         view.innerHTML = "";
         view.classList.remove("drilled");
+        bubble.classList.remove("qa-deep");
 
         const serverName = (document.getElementById("server-sidebar-name")?.textContent || "").trim();
         const serverCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
@@ -3674,13 +3682,14 @@ document.addEventListener("click", (e) => {
 
         function addShortcut(data) {
             const kind = data.type === "channel" ? (data.channelType === "voice" ? "voice" : "text")
-                : data.type === "dm" ? "chat" : data.type;   // settings | server | chat | voice | text
+                : data.type === "dm" ? "chat"
+                    : data.type === "settings" ? (data.tab || "settings")
+                        : data.type;                       // server
             try {
                 const kinds = JSON.parse(localStorage.getItem("qaKinds") || "{}");
                 kinds[data.label] = kind;
                 localStorage.setItem("qaKinds", JSON.stringify(kinds));
             } catch (e) {}
-
             try {
                 const chosen = JSON.parse(localStorage.getItem("qaChosen") || "[]");
                 const key = kind + "|" + data.label;
@@ -3693,7 +3702,7 @@ document.addEventListener("click", (e) => {
             setPicking(false);
         }
 
-        // Une ligne (utilisée pour le niveau 1 et pour la sous-liste)
+        // Une ligne (niveau 1 et sous-listes)
         function makeRow({ title, sub, svgKey, disabled, chevron, index, onClick }) {
             const b = document.createElement("button");
             b.type = "button";
@@ -3722,53 +3731,25 @@ document.addEventListener("click", (e) => {
             return b;
         }
 
-        // Niveau 2 : options du serveur ouvert
-        function enterServer(row) {
+        // Passage au niveau 2 : l'option cliquée monte, les autres se replient, la sous-liste arrive
+        function enterLevel(row, makeItems) {
             view.classList.add("drilled");
+            bubble.classList.add("qa-deep");
             rows.forEach(r => r.classList.toggle("qa-away", r !== row));
             row.classList.add("qa-chosen");
 
             sublist = document.createElement("div");
             sublist.className = "qa-sublist";
-
-            sublist.appendChild(makeRow({
-                title: serverName, sub: "Ouvrir ce serveur", svgKey: "server", index: 0,
-                onClick: () => addShortcut({
-                    label: serverName, type: "server", serverCode, serverName, serverSlug, icon: "🖥️"
-                })
-            }));
-
-            const chEl = document.querySelector(".ch-item.active") || document.querySelector(".ch-item.active-voice");
-            if (chEl && chEl.dataset.channelId) {
-                const isVoice = chEl.innerHTML.includes("🔊");
-                // On retire le # ou l'emoji déjà dans le texte (cause des anciens doublons)
-                const channelName = chEl.textContent.trim()
-                    .replace(/^[#\s]+/, "")
-                    .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")
-                    .trim();
-                sublist.appendChild(makeRow({
-                    title: channelName, sub: isVoice ? "Salon vocal" : "Salon textuel",
-                    svgKey: isVoice ? "voice" : "text", index: 1,
-                    onClick: () => addShortcut({
-                        label: channelName, type: "channel", channelId: chEl.dataset.channelId, channelName,
-                        channelType: isVoice ? "voice" : "text", serverCode, serverSlug,
-                        icon: isVoice ? "🔊" : "#"
-                    })
-                }));
-            } else {
-                sublist.appendChild(makeRow({
-                    title: "Salon", sub: "Aucun salon ouvert", svgKey: "text", disabled: true, index: 1,
-                    onClick: () => {}
-                }));
-            }
+            makeItems().forEach(el => sublist.appendChild(el));
 
             view.appendChild(sublist);
             void sublist.offsetWidth;        // force le départ "caché" avant l'animation
             sublist.classList.add("show");
         }
 
-        function leaveServer(row) {
+        function leaveLevel(row) {
             view.classList.remove("drilled");
+            bubble.classList.remove("qa-deep");
             row.classList.remove("qa-chosen");
             rows.forEach(r => r.classList.remove("qa-away"));
             if (sublist) {
@@ -3779,15 +3760,64 @@ document.addEventListener("click", (e) => {
             }
         }
 
+        // Contenu du niveau 2 : Réglages
+        function settingsItems() {
+            const list = [
+                { label: "Mon compte", sub: "Profil et sécurité", tab: "account", icon: "⚙️" },
+                { label: "Apparence", sub: "Thème et affichage", tab: "appearance", icon: "🎨" },
+                { label: "Audio et vidéo", sub: "Micro, caméra, haut-parleurs", tab: "av", icon: "🎙️" },
+                { label: "Notifications", sub: "Sons et alertes", tab: "notifications", icon: "🔔" }
+            ];
+            return list.map((o, i) => makeRow({
+                title: o.label, sub: o.sub, svgKey: o.tab, index: i,
+                onClick: () => addShortcut({ label: o.label, type: "settings", tab: o.tab, icon: o.icon })
+            }));
+        }
+
+        // Contenu du niveau 2 : Serveur ouvert
+        function serverItems() {
+            const out = [];
+            out.push(makeRow({
+                title: serverName, sub: "Ouvrir ce serveur", svgKey: "server", index: 0,
+                onClick: () => addShortcut({
+                    label: serverName, type: "server", serverCode, serverName, serverSlug, icon: "🖥️"
+                })
+            }));
+
+            const chEl = document.querySelector(".ch-item.active") || document.querySelector(".ch-item.active-voice");
+            if (chEl && chEl.dataset.channelId) {
+                const isVoice = chEl.innerHTML.includes("🔊");
+                const channelName = chEl.textContent.trim()
+                    .replace(/^[#\s]+/, "")
+                    .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")
+                    .trim();
+                out.push(makeRow({
+                    title: channelName, sub: isVoice ? "Salon vocal" : "Salon textuel",
+                    svgKey: isVoice ? "voice" : "text", index: 1,
+                    onClick: () => addShortcut({
+                        label: channelName, type: "channel", channelId: chEl.dataset.channelId, channelName,
+                        channelType: isVoice ? "voice" : "text", serverCode, serverSlug,
+                        icon: isVoice ? "🔊" : "#"
+                    })
+                }));
+            } else {
+                out.push(makeRow({
+                    title: "Salon", sub: "Aucun salon ouvert", svgKey: "text", disabled: true, index: 1,
+                    onClick: () => {}
+                }));
+            }
+            return out;
+        }
+
         // Niveau 1
         rows.push(makeRow({
-            title: "Réglages", sub: "Ouvrir tes réglages", svgKey: "settings", index: 0,
-            onClick: () => addShortcut({ label: "Réglages", type: "settings", tab: "account", icon: "⚙️" })
+            title: "Réglages", sub: "Compte, apparence, audio…", svgKey: "settings", index: 0, chevron: true,
+            onClick: (row) => row.classList.contains("qa-chosen") ? leaveLevel(row) : enterLevel(row, settingsItems)
         }));
         rows.push(makeRow({
             title: "Serveur", sub: hasServer ? serverName : "Aucun serveur ouvert", svgKey: "server",
             index: 1, disabled: !hasServer, chevron: true,
-            onClick: (row) => row.classList.contains("qa-chosen") ? leaveServer(row) : enterServer(row)
+            onClick: (row) => row.classList.contains("qa-chosen") ? leaveLevel(row) : enterLevel(row, serverItems)
         }));
         rows.push(makeRow({
             title: "Messages privés", sub: "Tes conversations", svgKey: "chat", index: 2,
@@ -3797,7 +3827,7 @@ document.addEventListener("click", (e) => {
     }
 
     function setPicking(on) {
-        if (on) buildPicker();
+        if (on) buildPicker(); else bubble.classList.remove("qa-deep");
         bubble.classList.toggle("picking", on);
     }
 

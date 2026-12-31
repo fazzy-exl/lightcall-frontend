@@ -3429,3 +3429,8 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     .qa-chip, #quick-access .qa-items { transition: none; }
     .qa-chip.pop { animation: none; }
 }
+
+/* Réglages a 4 sous-options : la bulle est un peu plus haute au niveau 2 */
+#quick-access.open.picking.qa-deep {
+    height: 440px;
+}
