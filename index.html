@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LightCall</title>
-    <link rel="stylesheet" href="/css/style.css?v=1798690607">
+    <link rel="stylesheet" href="/css/style.css?v=1798690962">
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/images/icon-192.png">
     <link rel="apple-touch-icon" href="/images/icon-180.png">
@@ -24,14 +24,15 @@
     <h1 class="menu-title">LightCall</h1>
     <div class="menu-container">
         <div class="menu-column">
-            <h2>Serveurs</h2>
-            <div id="server-list" class="menu-list"></div>
-            <!-- mini-call-bar RETIRÉ d'ici -->
-            <button id="server-plus-btn">+</button>
-            <div id="server-plus-menu" class="hidden">
-                <div class="menu-item" id="open-create-server">Créer un serveur</div>
-                <div class="menu-item" id="open-join-server">Rejoindre un serveur</div>
+            <div class="menu-header">
+                <h2>Serveurs</h2>
+                <button id="server-plus-btn" title="Créer ou rejoindre un serveur">+</button>
+                <div id="server-plus-menu" class="hidden">
+                    <div class="menu-item" id="open-create-server">Créer un serveur</div>
+                    <div class="menu-item" id="open-join-server">Rejoindre un serveur</div>
+                </div>
             </div>
+            <div id="server-list" class="menu-list"></div>
         </div>
         <div class="menu-column">
             <h2>Messages Privés</h2>
@@ -540,8 +541,8 @@
     <div id="bubble-resize-handle" title="Redimensionner"></div>
 </div>
 
-<script src="/js/script.js?v=1798690607"></script>
-<script src="/js/call.js?v=1798690607"></script>
+<script src="/js/script.js?v=1798690962"></script>
+<script src="/js/call.js?v=1798690962"></script>
 <div id="toast"></div>
 </body>
 </html>
