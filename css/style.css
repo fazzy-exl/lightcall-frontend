@@ -3273,3 +3273,159 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 @media (prefers-reduced-motion: reduce) {
     .qa-option, .qa-option .qa-chev { transition: none !important; }
 }
+
+/* ===== Accès rapide : bulles de raccourcis ===== */
+
+/* Au survol, la hauteur suit le nombre de raccourcis (min 96px, max 260px) */
+#quick-access:not(.open):hover {
+    height: clamp(96px, calc(18px + var(--qa-n, 0) * 40px), 260px);
+}
+
+#quick-access .qa-items {
+    position: absolute;
+    left: 58px;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+            left 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            top 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            right 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            bottom 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            opacity 0.2s ease,
+            visibility 0s linear 0.2s;
+}
+#quick-access .qa-items::-webkit-scrollbar { display: none; }
+
+/* Visible au survol (compact) et quand la bulle est ouverte (grosses bulles) */
+#quick-access:hover .qa-items,
+#quick-access.open .qa-items {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+            left 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            top 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            right 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            bottom 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            opacity 0.25s ease 0.12s,
+            visibility 0s;
+}
+#quick-access.open .qa-items {
+    left: 10px;
+    top: 52px;
+    right: 10px;
+    bottom: 58px;
+    gap: 8px;
+}
+/* Pendant le choix d'un raccourci, la liste d'options prend leur place */
+#quick-access.picking .qa-items {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.qa-empty-hint {
+    display: none;
+    margin: auto 0;
+    padding: 0 6px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #72767d;
+}
+#quick-access:not(.has-items) .qa-empty-hint { display: block; }
+
+/* La bulle rectangulaire */
+.qa-chip {
+    position: relative;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 34px;
+    padding: 0 8px 0 10px;
+    background: #26282c;
+    border: 1px solid #30333a;
+    border-radius: 12px;
+    color: #d0d3d8;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition:
+            height 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            border-radius 0.4s ease,
+            background 0.15s ease,
+            color 0.15s ease,
+            transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.25s ease;
+}
+#quick-access.open .qa-chip {
+    height: 44px;
+    padding: 0 10px 0 12px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+}
+.qa-chip svg { width: 16px; height: 16px; flex-shrink: 0; color: #8e9297; transition: color 0.15s ease; }
+.qa-chip .qa-chip-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Contour dégradé LightCall au survol (anneau fin) */
+.qa-chip::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: var(--qa-grad);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+}
+.qa-chip:hover { background: #2d3035; color: #fff; transform: translateY(-1px); }
+.qa-chip:hover::before { opacity: 1; }
+.qa-chip:hover svg { color: #ff9a3c; }
+
+.qa-chip-x {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 0.65rem;
+    color: #72767d;
+    opacity: 0;
+    transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.qa-chip:hover .qa-chip-x { opacity: 1; }
+.qa-chip-x:hover { background: #3a3d42; color: #ff6a6a; }
+
+/* Une bulle neuve fait un pop, une bulle retirée rétrécit */
+.qa-chip.pop { animation: qaChipIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards; }
+@keyframes qaChipIn { from { opacity: 0; transform: scale(0.7); } }
+.qa-chip.leaving { opacity: 0; transform: scale(0.85); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .qa-chip, #quick-access .qa-items { transition: none; }
+    .qa-chip.pop { animation: none; }
+}

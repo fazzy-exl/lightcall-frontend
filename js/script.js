@@ -3673,6 +3673,14 @@ document.addEventListener("click", (e) => {
         let sublist = null;
 
         function addShortcut(data) {
+            const kind = data.type === "channel" ? (data.channelType === "voice" ? "voice" : "text")
+                : data.type === "dm" ? "chat" : data.type;   // settings | server | chat | voice | text
+            try {
+                const kinds = JSON.parse(localStorage.getItem("qaKinds") || "{}");
+                kinds[data.label] = kind;
+                localStorage.setItem("qaKinds", JSON.stringify(kinds));
+            } catch (e) {}
+
             if (typeof addQuickAccess === "function") addQuickAccess(data);
             if (typeof showToast === "function") showToast('"' + data.label + '" ajouté aux accès rapides');
             setPicking(false);
@@ -3854,6 +3862,104 @@ document.addEventListener("click", (e) => {
     document.addEventListener("pointerdown", (e) => {
         if (!bubble.contains(e.target)) setOpen(false);
     }, true);
+
+    // ---- Bulles de raccourcis (copie de #quick-access-list, qui reste caché) ----
+    ICONS.bolt = svg('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>');
+
+    const itemsBox = document.createElement("div");
+    itemsBox.className = "qa-items";
+    const emptyHint = document.createElement("div");
+    emptyHint.className = "qa-empty-hint";
+    emptyHint.textContent = "Aucun raccourci pour l'instant";
+    itemsBox.appendChild(emptyHint);
+    bubble.appendChild(itemsBox);
+
+    const EMOJI_KIND = { "⚙": "settings", "🎨": "settings", "🎙": "settings", "🔔": "settings", "🖥": "server", "💬": "chat", "🔊": "voice", "#": "text" };
+    const chips = new Map();
+    let firstSyncDone = false;
+
+    function readKinds() {
+        try { return JSON.parse(localStorage.getItem("qaKinds") || "{}"); } catch (e) { return {}; }
+    }
+
+    function parseItem(item) {
+        const c = item.cloneNode(true);
+        c.querySelectorAll(".qa-remove").forEach(x => x.remove());
+        let label = c.textContent.replace(/\s+/g, " ").trim();
+        let kind = null;
+        const m = label.match(/^(#|\p{Extended_Pictographic})\uFE0F?\s*/u);
+        if (m) { kind = EMOJI_KIND[m[1]] || null; label = label.slice(m[0].length); }
+        label = label.replace(/^[#\s]+/, "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "").trim();
+        return { label: label || "Raccourci", kind: readKinds()[label] || kind || "bolt" };
+    }
+
+    function makeChip(label, kind) {
+        const chip = document.createElement("div");
+        chip.className = "qa-chip";
+        chip.setAttribute("role", "button");
+        chip.tabIndex = 0;
+        chip.innerHTML = ICONS[kind] || ICONS.bolt;
+
+        const t = document.createElement("span");
+        t.className = "qa-chip-label";
+        t.textContent = label;
+        const x = document.createElement("span");
+        x.className = "qa-chip-x";
+        x.title = "Retirer";
+        x.textContent = "✕";
+        chip.append(t, x);
+
+        const go = () => { if (chip._proxy) chip._proxy.click(); setOpen(false); };
+        chip.addEventListener("click", (e) => { if (e.target !== x) go(); });
+        x.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const rm = chip._proxy && chip._proxy.querySelector(".qa-remove");
+            if (rm) rm.click();
+        });
+        chip.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+        });
+        return chip;
+    }
+
+    function syncChips() {
+        const items = Array.from(document.querySelectorAll("#quick-access-list .quick-access-item"));
+        bubble.style.setProperty("--qa-n", items.length);
+        bubble.classList.toggle("has-items", items.length > 0);
+
+        const seen = new Map();
+        const keep = new Set();
+        items.forEach(item => {
+            const { label, kind } = parseItem(item);
+            let key = kind + "|" + label;
+            const n = seen.get(key) || 0;
+            seen.set(key, n + 1);
+            key += "#" + n;
+            keep.add(key);
+
+            let chip = chips.get(key);
+            if (!chip) {
+                chip = makeChip(label, kind);
+                chips.set(key, chip);
+                if (firstSyncDone) chip.classList.add("pop");
+            }
+            chip._proxy = item;
+            itemsBox.appendChild(chip);   // garde l'ordre de la liste
+        });
+
+        chips.forEach((chip, key) => {
+            if (keep.has(key)) return;
+            chips.delete(key);
+            chip.classList.add("leaving");
+            setTimeout(() => chip.remove(), 250);
+        });
+        firstSyncDone = true;
+    }
+
+    const qaList = document.getElementById("quick-access-list");
+    if (qaList) new MutationObserver(syncChips).observe(qaList, { childList: true, subtree: true });
+    syncChips();
+    setTimeout(syncChips, 1500);   // au cas où la liste se remplit après le chargement
 })();
 
 
