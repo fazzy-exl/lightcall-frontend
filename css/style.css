@@ -2768,3 +2768,23 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 @media (prefers-reduced-motion: reduce) {
     #update-pill, #update-pill .update-dot { animation: none; }
 }
+
+/* Poignée pour ajuster la largeur de la barre des salons */
+#channel-sidebar-resizer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 8px;
+    height: 100%;
+    cursor: ew-resize;
+    background: transparent;
+    touch-action: none;
+    user-select: none;
+    z-index: 50;
+    transition: background 0.2s ease;
+}
+#channel-sidebar-resizer:hover { background: rgba(85, 85, 85, 0.5); }
+#channel-sidebar-resizer.resizing {
+    background: #555;
+    transition: background 0.2s ease 0.5s;
+}

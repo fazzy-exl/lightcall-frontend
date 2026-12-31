@@ -3522,6 +3522,72 @@ document.addEventListener("click", (e) => {
     }, { passive: true });
 })();
 
+// --- Barre des salons ajustable (comme celle de gauche) ---
+(function setupChannelSidebarResize() {
+    const sidebar = document.getElementById("server-channel-sidebar");
+    if (!sidebar) return;
+
+    const MIN_WIDTH = 180;
+    const MAX_WIDTH = 480;
+    const STORAGE_KEY = "channelSidebarWidth";
+
+    if (getComputedStyle(sidebar).position === "static") sidebar.style.position = "relative";
+
+    function applyWidth(w) {
+        sidebar.style.width = w + "px";
+        sidebar.style.minWidth = w + "px";
+        sidebar.style.maxWidth = w + "px";
+        sidebar.style.flex = "0 0 " + w + "px";
+    }
+    function resetWidth() {
+        ["width", "minWidth", "maxWidth", "flex"].forEach(p => sidebar.style[p] = "");
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    // Largeur gardée de la dernière fois
+    try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        if (saved >= MIN_WIDTH && saved <= MAX_WIDTH) applyWidth(saved);
+    } catch (e) {}
+
+    // Poignée sur le bord droit
+    const resizer = document.createElement("div");
+    resizer.id = "channel-sidebar-resizer";
+    resizer.title = "Glisser pour ajuster (double-clic : taille d'origine)";
+    sidebar.appendChild(resizer);
+
+    let resizing = false;
+
+    resizer.addEventListener("pointerdown", (e) => {
+        resizing = true;
+        resizer.setPointerCapture(e.pointerId);
+        document.body.style.cursor = "ew-resize";
+        document.body.style.userSelect = "none";
+        resizer.classList.add("resizing");
+    });
+
+    resizer.addEventListener("pointermove", (e) => {
+        if (!resizing) return;
+        const w = Math.round(e.clientX - sidebar.getBoundingClientRect().left);
+        applyWidth(Math.min(Math.max(w, MIN_WIDTH), MAX_WIDTH));
+    });
+
+    function stop(e) {
+        if (!resizing) return;
+        resizing = false;
+        try { resizer.releasePointerCapture(e.pointerId); } catch (err) {}
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        resizer.classList.remove("resizing");
+        const w = Math.round(sidebar.getBoundingClientRect().width);
+        try { localStorage.setItem(STORAGE_KEY, String(w)); } catch (err) {}
+    }
+    resizer.addEventListener("pointerup", stop);
+    resizer.addEventListener("pointercancel", stop);
+
+    resizer.addEventListener("dblclick", resetWidth);
+})();
+
 
 
 
