@@ -3434,3 +3434,29 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 #quick-access.open.picking.qa-deep {
     height: 440px;
 }
+
+/* Retrait d'un raccourci : la bulle rétrécit, devient floue, et les autres glissent pour combler */
+.qa-chip {
+    transition:
+            height 0.4s cubic-bezier(0.34, 1.2, 0.64, 1),
+            margin 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+            padding 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+            border-radius 0.4s ease,
+            background 0.15s ease,
+            color 0.15s ease,
+            transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.3s ease,
+            filter 0.3s ease;
+}
+#quick-access .qa-chip.leaving {
+    height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: -6px;     /* compense le gap entre les bulles */
+    border-width: 0;
+    opacity: 0;
+    filter: blur(3px);
+    transform: scale(0.8);
+    pointer-events: none;
+}
+#quick-access.open .qa-chip.leaving { margin-bottom: -8px; }

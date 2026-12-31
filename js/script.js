@@ -3958,6 +3958,7 @@ document.addEventListener("click", (e) => {
         chip.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
         });
+        chip.addEventListener("animationend", (e) => { if (e.target === chip) chip.classList.remove("pop"); });
         return chip;
     }
 
@@ -3972,6 +3973,7 @@ document.addEventListener("click", (e) => {
         const chosen = new Set(readChosen());
         const items = Array.from(document.querySelectorAll("#quick-access-list .quick-access-item"));
         const keep = new Set();
+        const ordered = [];
 
         items.forEach(item => {
             const { label, kind } = parseItem(item);
@@ -3988,7 +3990,16 @@ document.addEventListener("click", (e) => {
             }
             chip._key = key;
             chip._proxy = item;
-            itemsBox.appendChild(chip);   // garde l'ordre de la liste
+            ordered.push(chip);
+        });
+
+        // On ne déplace une bulle que si elle n'est pas déjà à la bonne place
+        // (déplacer un élément dans le DOM relance son animation)
+        let cursor = emptyHint.nextSibling;
+        ordered.forEach(chip => {
+            while (cursor && cursor.classList && cursor.classList.contains("leaving")) cursor = cursor.nextSibling;
+            if (cursor === chip) cursor = cursor.nextSibling;
+            else itemsBox.insertBefore(chip, cursor);
         });
 
         bubble.style.setProperty("--qa-n", keep.size);
@@ -3998,7 +4009,7 @@ document.addEventListener("click", (e) => {
             if (keep.has(key)) return;
             chips.delete(key);
             chip.classList.add("leaving");
-            setTimeout(() => chip.remove(), 250);
+            setTimeout(() => chip.remove(), 450);
         });
         firstSyncDone = true;
     }
