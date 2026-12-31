@@ -3993,8 +3993,16 @@ document.addEventListener("click", (e) => {
             ordered.push(chip);
         });
 
-        // On ne déplace une bulle que si elle n'est pas déjà à la bonne place
-        // (déplacer un élément dans le DOM relance son animation)
+        // 1) D'abord : on marque les bulles retirées (elles restent à leur place et s'effacent)
+        chips.forEach((chip, key) => {
+            if (keep.has(key)) return;
+            chips.delete(key);
+            chip.classList.add("leaving");
+            setTimeout(() => chip.remove(), 450);
+        });
+
+        // 2) Ensuite : on ne déplace une bulle que si elle n'est pas déjà à la bonne place
+        //    (en sautant celles qui partent, sinon les autres bulles passeraient devant elles)
         let cursor = emptyHint.nextSibling;
         ordered.forEach(chip => {
             while (cursor && cursor.classList && cursor.classList.contains("leaving")) cursor = cursor.nextSibling;
@@ -4004,13 +4012,6 @@ document.addEventListener("click", (e) => {
 
         bubble.style.setProperty("--qa-n", keep.size);
         bubble.classList.toggle("has-items", keep.size > 0);
-
-        chips.forEach((chip, key) => {
-            if (keep.has(key)) return;
-            chips.delete(key);
-            chip.classList.add("leaving");
-            setTimeout(() => chip.remove(), 450);
-        });
         firstSyncDone = true;
     }
 
