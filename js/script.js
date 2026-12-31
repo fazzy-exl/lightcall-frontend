@@ -910,6 +910,27 @@ if (confirmJoin) confirmJoin.onclick = () => {
 const sidebar = document.getElementById("sidebar");
 const resizer = document.getElementById("sidebar-resizer");
 if (sidebar && resizer) {
+    const MIN_WIDTH = 60;     // presque une bande d'icônes
+    const MAX_MARGIN = 120;   // espace toujours laissé au reste de l'app
+    const STORAGE_KEY = "sidebarWidth";
+    const maxWidth = () => Math.max(MIN_WIDTH, window.innerWidth - MAX_MARGIN);
+
+    function applyWidth(w) {
+        sidebar.style.width = w + "px";
+        sidebar.style.minWidth = w + "px";
+        sidebar.style.maxWidth = w + "px";
+    }
+    function resetWidth() {
+        ["width", "minWidth", "maxWidth"].forEach(p => sidebar.style[p] = "");
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    }
+
+    // Largeur gardée de la dernière fois
+    try {
+        const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+        if (saved >= MIN_WIDTH && saved <= maxWidth()) applyWidth(saved);
+    } catch (e) {}
+
     let isResizing = false;
     resizer.addEventListener("mousedown", () => {
         isResizing = true;
@@ -919,15 +940,18 @@ if (sidebar && resizer) {
     });
     document.addEventListener("mousemove", (e) => {
         if (!isResizing) return;
-        const w = e.clientX;
-        if (w > 280 && w < 500) sidebar.style.width = w + "px";
+        const w = Math.round(e.clientX - sidebar.getBoundingClientRect().left);
+        applyWidth(Math.min(Math.max(w, MIN_WIDTH), maxWidth()));
     });
     document.addEventListener("mouseup", () => {
+        if (!isResizing) return;
         isResizing = false;
         document.body.style.cursor = "default";
         document.body.style.userSelect = "auto";
         resizer.classList.remove("resizing");
+        try { localStorage.setItem(STORAGE_KEY, String(Math.round(sidebar.getBoundingClientRect().width))); } catch (e) {}
     });
+    resizer.addEventListener("dblclick", resetWidth);
 }
 
 function updateMinWidth() {
