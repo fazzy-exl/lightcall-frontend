@@ -3626,6 +3626,12 @@ document.addEventListener("click", (e) => {
     bubble.setAttribute("aria-expanded", "false");
     bubble.tabIndex = 0;
 
+    // Icône (éclair) ancrée dans le coin bas-gauche de la bulle
+    const icon = document.createElement("span");
+    icon.className = "qa-bubble-icon";
+    icon.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>';
+    bubble.appendChild(icon);
+
     function setOpen(open) {
         bubble.classList.toggle("open", open);
         bubble.setAttribute("aria-expanded", String(open));
