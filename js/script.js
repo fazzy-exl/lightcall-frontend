@@ -3795,7 +3795,8 @@ document.addEventListener("click", (e) => {
                     title: channelName, sub: isVoice ? "Salon vocal" : "Salon textuel",
                     svgKey: isVoice ? "voice" : "text", index: 1,
                     onClick: () => addShortcut({
-                        label: channelName, type: "channel", channelId: chEl.dataset.channelId, channelName,
+                        label: "[" + serverName + "] " + channelName,
+                        type: "channel", channelId: chEl.dataset.channelId, channelName,
                         channelType: isVoice ? "voice" : "text", serverCode, serverSlug,
                         icon: isVoice ? "🔊" : "#"
                     })
@@ -4148,7 +4149,15 @@ document.addEventListener("click", (e) => {
 
         const t = document.createElement("span");
         t.className = "qa-chip-label";
-        t.textContent = label;
+        const tm = label.match(/^(\[[^\]]+\])\s*(.+)$/);   // "[EXL] Général" -> étiquette + nom
+        if (tm) {
+            const tag = document.createElement("span");
+            tag.className = "qa-chip-tag";
+            tag.textContent = tm[1];
+            t.append(tag, document.createTextNode(" " + tm[2]));
+        } else {
+            t.textContent = label;
+        }
         const x = document.createElement("span");
         x.className = "qa-chip-x";
         x.title = "Retirer";

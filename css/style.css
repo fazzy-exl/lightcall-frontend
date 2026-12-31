@@ -3554,3 +3554,12 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 
 /* Copie qui s'efface quand on retire une bulle */
 .qa-chip.qa-ghost { transition: none; }
+
+/* Étiquette du serveur devant le nom du salon : [EXL] Général */
+.qa-chip-tag {
+    font-weight: 600;
+    color: #8e9297;
+    transition: color 0.15s ease;
+}
+.qa-chip:hover .qa-chip-tag,
+.qa-chip.qa-float .qa-chip-tag { color: #ff9a3c; }
