@@ -3497,3 +3497,13 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     transform: none;
     transition: opacity 0.08s ease;
 }
+
+/* Message vide : centré (horizontalement et verticalement), peut passer sur 2 lignes */
+#quick-access:not(.has-items) .qa-empty-hint { display: flex; }
+#quick-access .qa-empty-hint {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
+    text-align: center;
+}
