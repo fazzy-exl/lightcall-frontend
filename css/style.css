@@ -3563,3 +3563,30 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 }
 .qa-chip:hover .qa-chip-tag,
 .qa-chip.qa-float .qa-chip-tag { color: #ff9a3c; }
+
+/* ===== Petits messages d'aide dans la liste ===== */
+.qa-hint {
+    margin: 2px 0 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 154, 60, 0.08);
+    border: 1px solid rgba(255, 154, 60, 0.18);
+    color: #a8abb2;
+    font-size: 0.74rem;
+    line-height: 1.4;
+}
+.qa-sublist .qa-hint,
+.qa-sublist .qa-section-title {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.qa-sublist.show .qa-hint,
+.qa-sublist.show .qa-section-title {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.3s ease 0.12s, transform 0.3s ease 0.12s;
+}
+
+/* Le serveur en haut de sa liste de salons */
+.qa-option.qa-server-head { background: #26282c; margin-bottom: 2px; }

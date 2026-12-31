@@ -3672,13 +3672,24 @@ document.addEventListener("click", (e) => {
         view.classList.remove("drilled");
         bubble.classList.remove("qa-deep");
 
-        const serverName = (document.getElementById("server-sidebar-name")?.textContent || "").trim();
-        const serverCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
-        const serverSlug = typeof toSlug === "function" ? toSlug(serverName) : "";
-        const hasServer = !!(serverName && serverCode);
+        // Tes serveurs, dans l'ordre où ils sont affichés à gauche
+        const servers = [];
+        const seenCodes = new Set();
+        document.querySelectorAll(".server-item").forEach(el => {
+            const code = el.dataset.serverInviteCode;
+            const name = (el.textContent || "").replace(/\s+/g, " ").trim();
+            if (!code || !name || seenCodes.has(code)) return;
+            seenCodes.add(code);
+            servers.push({ code, name });
+        });
+        const currentCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
+        const slugOf = (n) => (typeof toSlug === "function" ? toSlug(n) : "");
+        const clean = (n) => String(n || "").replace(/^[#\s]+/, "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "").trim();
 
         const rows = [];
         let sublist = null;
+        let serverLevel = 0;     // 0 = niveau 1, 1 = liste des serveurs, 2 = salons d'un serveur
+        let token = 0;           // annule un chargement si tu reviens en arrière
 
         function addShortcut(data) {
             const kind = data.type === "channel" ? (data.channelType === "voice" ? "voice" : "text")
@@ -3712,10 +3723,10 @@ document.addEventListener("click", (e) => {
         }
 
         // Une ligne (niveau 1 et sous-listes)
-        function makeRow({ title, sub, svgKey, disabled, chevron, index, onClick }) {
+        function makeRow({ title, sub, svgKey, disabled, chevron, index, onClick, extraClass }) {
             const b = document.createElement("button");
             b.type = "button";
-            b.className = "qa-option" + (disabled ? " disabled" : "");
+            b.className = "qa-option" + (disabled ? " disabled" : "") + (extraClass ? " " + extraClass : "");
             b.style.setProperty("--i", index);
             b.innerHTML = ICONS[svgKey];
 
@@ -3740,23 +3751,57 @@ document.addEventListener("click", (e) => {
             return b;
         }
 
-        // Passage au niveau 2 : l'option cliquée monte, les autres se replient, la sous-liste arrive
-        function enterLevel(row, makeItems) {
-            view.classList.add("drilled");
-            bubble.classList.add("qa-deep");
-            rows.forEach(r => r.classList.toggle("qa-away", r !== row));
-            row.classList.add("qa-chosen");
+        function makeHint(text) {
+            const d = document.createElement("div");
+            d.className = "qa-hint";
+            d.textContent = text;
+            return d;
+        }
+        function makeSection(text) {
+            const d = document.createElement("div");
+            d.className = "qa-section-title";
+            d.textContent = text;
+            return d;
+        }
 
+        // Remplace la sous-liste : l'ancienne s'efface sur place, la nouvelle arrive
+        function swapSublist(elements) {
+            const old = sublist;
+            if (old) {
+                old.style.position = "absolute";
+                old.style.top = old.offsetTop + "px";
+                old.style.left = old.offsetLeft + "px";
+                old.style.width = old.offsetWidth + "px";
+                old.style.pointerEvents = "none";
+                old.classList.remove("show");
+                setTimeout(() => old.remove(), 250);
+            }
             sublist = document.createElement("div");
             sublist.className = "qa-sublist";
-            makeItems().forEach(el => sublist.appendChild(el));
-
+            elements.forEach(el => sublist.appendChild(el));
             view.appendChild(sublist);
             void sublist.offsetWidth;        // force le départ "caché" avant l'animation
             sublist.classList.add("show");
         }
 
+        function setHeaderSub(text) {
+            const el = rows[1] && rows[1].querySelector(".qa-sub");
+            if (el) el.textContent = text;
+        }
+
+        // Passage au niveau 2 : l'option cliquée monte, les autres se replient
+        function enterLevel(row, makeItems) {
+            view.classList.add("drilled");
+            bubble.classList.add("qa-deep");
+            rows.forEach(r => r.classList.toggle("qa-away", r !== row));
+            row.classList.add("qa-chosen");
+            swapSublist(makeItems());
+        }
+
         function leaveLevel(row) {
+            token++;
+            serverLevel = 0;
+            setHeaderSub(servers.length ? "Tous tes serveurs" : "Aucun serveur");
             view.classList.remove("drilled");
             bubble.classList.remove("qa-deep");
             row.classList.remove("qa-chosen");
@@ -3769,7 +3814,7 @@ document.addEventListener("click", (e) => {
             }
         }
 
-        // Contenu du niveau 2 : Réglages
+        // ---- Réglages ----
         function settingsItems() {
             const list = [
                 { label: "Mon compte", sub: "Profil et sécurité", tab: "account", icon: "⚙️" },
@@ -3777,57 +3822,94 @@ document.addEventListener("click", (e) => {
                 { label: "Audio et vidéo", sub: "Micro, caméra, haut-parleurs", tab: "av", icon: "🎙️" },
                 { label: "Notifications", sub: "Sons et alertes", tab: "notifications", icon: "🔔" }
             ];
-            return list.map((o, i) => makeRow({
-                title: o.label, sub: o.sub, svgKey: o.tab, index: i,
-                onClick: () => addShortcut({ label: o.label, type: "settings", tab: o.tab, icon: o.icon })
-            }));
+            return [makeHint("Choisis la page des réglages à ajouter. Un clic sur sa bulle l'ouvrira directement.")].concat(
+                list.map((o, i) => makeRow({
+                    title: o.label, sub: o.sub, svgKey: o.tab, index: i + 1,
+                    onClick: () => addShortcut({ label: o.label, type: "settings", tab: o.tab, icon: o.icon })
+                }))
+            );
         }
 
-        // Contenu du niveau 2 : Serveur ouvert
-        function serverItems() {
-            const out = [];
-            out.push(makeRow({
-                title: serverName, sub: "Ouvrir ce serveur", svgKey: "server", index: 0,
-                onClick: () => addShortcut({
-                    label: serverName, type: "server", serverCode, serverName, serverSlug, icon: "🖥️"
-                })
-            }));
-
-            const chEl = document.querySelector(".ch-item.active") || document.querySelector(".ch-item.active-voice");
-            if (chEl && chEl.dataset.channelId) {
-                const isVoice = chEl.innerHTML.includes("🔊");
-                const channelName = chEl.textContent.trim()
-                    .replace(/^[#\s]+/, "")
-                    .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")
-                    .trim();
-                out.push(makeRow({
-                    title: channelName, sub: isVoice ? "Salon vocal" : "Salon textuel",
-                    svgKey: isVoice ? "voice" : "text", index: 1,
-                    onClick: () => addShortcut({
-                        label: "[" + serverName + "] " + channelName,
-                        type: "channel", channelId: chEl.dataset.channelId, channelName,
-                        channelType: isVoice ? "voice" : "text", serverCode, serverSlug,
-                        icon: isVoice ? "🔊" : "#"
-                    })
-                }));
-            } else {
-                out.push(makeRow({
-                    title: "Salon", sub: "Aucun salon ouvert", svgKey: "text", disabled: true, index: 1,
-                    onClick: () => {}
-                }));
-            }
+        // ---- Serveurs : liste de tous les serveurs ----
+        function serverListItems() {
+            token++;
+            serverLevel = 1;
+            setHeaderSub("Retour");
+            const out = [makeHint("Choisis un serveur. Ensuite tu pourras ajouter le serveur lui-même ou un de ses salons.")];
+            if (!servers.length) out.push(makeHint("Aucun serveur trouvé."));
+            servers.forEach((s, i) => out.push(makeRow({
+                title: s.name,
+                sub: s.code === currentCode ? "Serveur ouvert · voir les salons" : "Voir les salons",
+                svgKey: "server", chevron: true, index: i + 1,
+                onClick: () => showServer(s)
+            })));
             return out;
         }
 
-        // Niveau 1
+        // ---- Serveurs : le serveur choisi + tous ses salons ----
+        async function showServer(s) {
+            const my = ++token;
+            serverLevel = 2;
+            setHeaderSub("Retour aux serveurs");
+            swapSublist([makeHint("Chargement des salons…")]);
+
+            let data = null;
+            try { data = typeof fetchServerFull === "function" ? await fetchServerFull(s.code) : null; } catch (e) {}
+            if (my !== token) return;       // tu es revenu en arrière pendant le chargement
+            if (!data) {
+                swapSublist([makeHint("Impossible de charger les salons de ce serveur. Réessaie dans un instant.")]);
+                return;
+            }
+
+            const serverName = data.name || s.name;
+            const out = [makeHint("Clique sur le serveur pour l'ajouter lui-même, ou sur un salon. Le titre « Serveur » en haut te ramène en arrière.")];
+            let i = 1;
+
+            out.push(makeRow({
+                title: serverName, sub: "Le serveur en tant que tel", svgKey: "server", index: i++,
+                extraClass: "qa-server-head",
+                onClick: () => addShortcut({
+                    label: serverName, type: "server", serverCode: s.code, serverName,
+                    serverSlug: slugOf(serverName), icon: "🖥️"
+                })
+            }));
+
+            const addChannels = (title, list, isVoice) => {
+                if (!list || !list.length) return;
+                out.push(makeSection(title));
+                list.forEach(ch => {
+                    const name = clean(ch.name);
+                    out.push(makeRow({
+                        title: name, sub: isVoice ? "Salon vocal" : "Salon textuel",
+                        svgKey: isVoice ? "voice" : "text", index: i++,
+                        onClick: () => addShortcut({
+                            label: "[" + serverName + "] " + name, type: "channel",
+                            channelId: ch.id, channelName: name, channelType: isVoice ? "voice" : "text",
+                            serverCode: s.code, serverSlug: slugOf(serverName), icon: isVoice ? "🔊" : "#"
+                        })
+                    }));
+                });
+            };
+            addChannels("Salons textuels", data.text_channels, false);
+            addChannels("Salons vocaux", data.voice_channels, true);
+            if (out.length === 2) out.push(makeHint("Ce serveur n'a pas encore de salon."));
+
+            swapSublist(out);
+        }
+
+        // ---- Niveau 1 ----
         rows.push(makeRow({
             title: "Réglages", sub: "Compte, apparence, audio…", svgKey: "settings", index: 0, chevron: true,
             onClick: (row) => row.classList.contains("qa-chosen") ? leaveLevel(row) : enterLevel(row, settingsItems)
         }));
         rows.push(makeRow({
-            title: "Serveur", sub: hasServer ? serverName : "Aucun serveur ouvert", svgKey: "server",
-            index: 1, disabled: !hasServer, chevron: true,
-            onClick: (row) => row.classList.contains("qa-chosen") ? leaveLevel(row) : enterLevel(row, serverItems)
+            title: "Serveur", sub: servers.length ? "Tous tes serveurs" : "Aucun serveur", svgKey: "server",
+            index: 1, disabled: !servers.length, chevron: true,
+            onClick: (row) => {
+                if (!row.classList.contains("qa-chosen")) return enterLevel(row, serverListItems);
+                if (serverLevel === 2) { swapSublist(serverListItems()); return; }   // retour à la liste des serveurs
+                leaveLevel(row);                                                     // retour aux trois options
+            }
         }));
         rows.push(makeRow({
             title: "Messages privés", sub: "Tes conversations", svgKey: "chat", index: 2,
