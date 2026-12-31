@@ -4037,7 +4037,10 @@ document.addEventListener("click", (e) => {
         if (e.button !== 0 || !bubble.classList.contains("open")) return;
         if (e.target.closest(".qa-chip-x")) return;
         drag = { chip, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, float: null, offX: 0, offY: 0, lastPlan: 0 };
-        try { chip.setPointerCapture(e.pointerId); } catch (err) {}
+        // Sur toute la page : déplacer une bulle dans le DOM ne doit pas couper le suivi de la souris
+        document.addEventListener("pointermove", moveDrag);
+        document.addEventListener("pointerup", endDrag);
+        document.addEventListener("pointercancel", endDrag);
     }
 
     function activateDrag(e) {
@@ -4100,6 +4103,7 @@ document.addEventListener("click", (e) => {
 
     function moveDrag(e) {
         if (!drag || e.pointerId !== drag.id) return;
+        if (e.buttons === 0) { endDrag(e); return; }   // bouton relâché hors de la fenêtre : on termine
         if (!drag.active) {
             if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
             activateDrag(e);
@@ -4112,10 +4116,12 @@ document.addEventListener("click", (e) => {
         if (!drag || e.pointerId !== drag.id) return;
         const d = drag;
         drag = null;
+        document.removeEventListener("pointermove", moveDrag);
+        document.removeEventListener("pointerup", endDrag);
+        document.removeEventListener("pointercancel", endDrag);
         if (!d.active) return;
 
         document.body.style.cursor = "";
-        try { d.chip.releasePointerCapture(d.id); } catch (err) {}
         writeLayout(layout);
 
         // La bulle flottante se pose à sa place
@@ -4168,9 +4174,6 @@ document.addEventListener("click", (e) => {
         chip.addEventListener("animationend", (e) => { if (e.target === chip) chip.classList.remove("pop"); });
 
         chip.addEventListener("pointerdown", (e) => beginDrag(chip, e));
-        chip.addEventListener("pointermove", moveDrag);
-        chip.addEventListener("pointerup", endDrag);
-        chip.addEventListener("pointercancel", endDrag);
         return chip;
     }
 
