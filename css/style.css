@@ -2688,10 +2688,10 @@ body.has-dev-banner #call-video-bubble {
     cursor: default;
 }
 
-/* Pendant un chargement : curseur "ça charge" sur les serveurs et les salons */
+/* Pendant un chargement : serveurs et salons non cliquables (pas de survol, pas d'effet de clic) */
 body.nav-locked .server-item,
 body.nav-locked .ch-item {
-    cursor: progress;
+    pointer-events: none;
 }
 
 /* Souris hors de LightCall : les boutons de l'appel disparaissent (fondu rapide, sans délai) */

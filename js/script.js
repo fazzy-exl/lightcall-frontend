@@ -380,7 +380,7 @@ function openTextChannel(channelId, channelName) {
 
     localStorage.setItem("lastChannel", JSON.stringify({ id: channelId, name: channelName, type: "text", serverCode: activeVoiceServerCode || document.querySelector(".server-item.active-server")?.dataset.serverInviteCode }));
     saveLastTextChannel(currentServerCode, channelId, channelName);
-    loadMessages(channelId);
+    return loadMessages(channelId);   // le verrou reste actif jusqu'à ce que les messages soient chargés
 }
 
 const miniCallReturn = document.getElementById("mini-call-return");
@@ -3473,6 +3473,11 @@ document.addEventListener("click", (e) => {
         busy = Math.max(0, busy - 1);
         if (!busy) document.body.classList.remove("nav-locked");
     }
+    // Verrou court, posé tout de suite au clic (avant même que le chargement démarre)
+    function holdLock(ms) {
+        lock();
+        setTimeout(unlock, ms);
+    }
 
     // Entoure une fonction : tant qu'elle n'a pas fini de charger, le verrou reste actif
     function wrap(name) {
@@ -3492,13 +3497,17 @@ document.addEventListener("click", (e) => {
     }
     ["loadServerByCode", "loadServer", "openTextChannel", "openVoiceChannel"].forEach(wrap);
 
-    // Pendant le chargement, les clics sur les serveurs et les salons sont ignorés
     document.addEventListener("click", (e) => {
-        if (!document.body.classList.contains("nav-locked")) return;
-        if (e.target.closest(".server-item, .ch-item")) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
+        // Déjà en chargement : les clics sur les serveurs et les salons sont ignorés
+        if (document.body.classList.contains("nav-locked")) {
+            if (e.target.closest(".server-item, .ch-item")) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+            }
+            return;
         }
+        // Premier clic sur un serveur : on verrouille immédiatement
+        if (e.target.closest(".server-item")) holdLock(400);
     }, true);
 })();
 
