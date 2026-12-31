@@ -3072,3 +3072,118 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 @media (prefers-reduced-motion: reduce) {
     #quick-access .qa-add-bubble { transition: none; }
 }
+
+/* ===== Accès rapide : liste des options ===== */
+#quick-access.open.picking {
+    width: 320px;
+    height: 460px;
+}
+
+/* Le + devient un × quand la liste est ouverte */
+#quick-access .qa-add-bubble svg {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#quick-access.picking .qa-add-bubble svg {
+    transform: rotate(45deg);
+}
+
+#quick-access .qa-picker-title {
+    position: absolute;
+    top: 10px;
+    left: 52px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #8e9297;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+#quick-access.picking .qa-picker-title {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s ease 0.2s, visibility 0s;
+}
+
+#quick-access .qa-picker-view {
+    position: absolute;
+    top: 52px;
+    left: 10px;
+    right: 10px;
+    bottom: 58px;               /* laisse la place à l'éclair en bas à gauche */
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #444 transparent;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+#quick-access.picking .qa-picker-view {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.25s ease 0.15s, visibility 0s;
+}
+
+.qa-section-title {
+    padding: 10px 8px 4px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #72767d;
+}
+
+.qa-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin: 0;
+    padding: 8px 10px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: #d0d3d8;
+    font-size: 0.88rem;
+    text-align: left;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.qa-option span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.qa-option svg { flex-shrink: 0; color: #8e9297; transition: color 0.15s ease; }
+.qa-option:hover { background: #2a2d31; color: #fff; }
+.qa-option:hover svg { color: #ff9a3c; }
+
+/* Les options arrivent l'une après l'autre */
+#quick-access.picking .qa-option {
+    opacity: 1;
+    transform: none;
+    transition:
+            opacity 0.3s ease calc(0.2s + var(--i, 0) * 35ms),
+            transform 0.3s cubic-bezier(0.34, 1.3, 0.64, 1) calc(0.2s + var(--i, 0) * 35ms),
+            background 0.15s ease,
+            color 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #quick-access .qa-add-bubble svg,
+    #quick-access .qa-picker-view,
+    #quick-access .qa-picker-title,
+    .qa-option { transition: none !important; }
+}

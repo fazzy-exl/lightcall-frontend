@@ -3640,6 +3640,98 @@ document.addEventListener("click", (e) => {
     addBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
     bubble.appendChild(addBtn);
 
+    // ---- Liste des options (visible quand la bulle est en mode "picking") ----
+    const svg = (inner) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
+    const ICONS = {
+        account: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
+        appearance: svg('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/>'),
+        av: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+        notifications: svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2z"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
+        text: svg('<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>'),
+        voice: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>')
+    };
+
+    const pickerTitle = document.createElement("span");
+    pickerTitle.className = "qa-picker-title";
+    pickerTitle.textContent = "Ajouter un accès rapide";
+    bubble.appendChild(pickerTitle);
+
+    const view = document.createElement("div");
+    view.className = "qa-picker-view";
+    bubble.appendChild(view);
+
+    function buildPicker() {
+        view.innerHTML = "";
+        let index = 0;
+
+        const settings = [
+            { label: "Mon compte", type: "settings", tab: "account", icon: "⚙️", svg: "account" },
+            { label: "Apparence", type: "settings", tab: "appearance", icon: "🎨", svg: "appearance" },
+            { label: "Audio et vidéo", type: "settings", tab: "av", icon: "🎙️", svg: "av" },
+            { label: "Notifications", type: "settings", tab: "notifications", icon: "🔔", svg: "notifications" }
+        ];
+
+        const channels = [];
+        document.querySelectorAll(".ch-item").forEach(el => {
+            const channelId = el.dataset.channelId;
+            if (!channelId) return;
+            const isVoice = el.innerHTML.includes("🔊");
+            // On retire le # ou l'emoji déjà présent dans le texte (c'était la cause des doublons)
+            const channelName = el.textContent.trim()
+                .replace(/^[#\s]+/, "")
+                .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")
+                .trim();
+            channels.push({
+                label: channelName,
+                type: "channel",
+                channelId,
+                channelName,
+                channelType: isVoice ? "voice" : "text",
+                serverCode: document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "",
+                serverSlug: typeof toSlug === "function" ? toSlug(document.getElementById("server-sidebar-name")?.textContent || "") : "",
+                icon: isVoice ? "🔊" : "#",
+                svg: isVoice ? "voice" : "text"
+            });
+        });
+
+        function addSection(title, items) {
+            if (!items.length) return;
+            const h = document.createElement("div");
+            h.className = "qa-section-title";
+            h.textContent = title;
+            view.appendChild(h);
+            items.forEach(opt => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "qa-option";
+                b.style.setProperty("--i", index++);
+                b.innerHTML = ICONS[opt.svg];
+                const t = document.createElement("span");
+                t.textContent = opt.label;   // textContent : pas d'injection HTML via un nom de salon
+                b.appendChild(t);
+                b.addEventListener("click", () => {
+                    const { svg: _omit, ...data } = opt;
+                    if (typeof addQuickAccess === "function") addQuickAccess(data);
+                    if (typeof showToast === "function") showToast('"' + opt.label + '" ajouté aux accès rapides');
+                    setPicking(false);
+                });
+                view.appendChild(b);
+            });
+        }
+        addSection("Réglages", settings);
+        addSection("Salons", channels);
+    }
+
+    function setPicking(on) {
+        if (on) buildPicker();
+        bubble.classList.toggle("picking", on);
+    }
+
+    addBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setPicking(!bubble.classList.contains("picking"));
+    });
+
     // Étincelles + éclair qui "s'électrocute" à l'ouverture
     function zap() {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -3680,6 +3772,7 @@ document.addEventListener("click", (e) => {
 
     function setOpen(open) {
         if (open && !bubble.classList.contains("open")) zap();
+        if (!open) bubble.classList.remove("picking");
         bubble.classList.toggle("open", open);
         bubble.setAttribute("aria-expanded", String(open));
     }
