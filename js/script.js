@@ -3527,8 +3527,8 @@ document.addEventListener("click", (e) => {
     const sidebar = document.getElementById("server-channel-sidebar");
     if (!sidebar) return;
 
-    const MIN_WIDTH = 180;
-    const MAX_WIDTH = 480;
+    const MIN_WIDTH = 60;
+    const MAX_WIDTH = 700;
     const STORAGE_KEY = "channelSidebarWidth";
 
     if (getComputedStyle(sidebar).position === "static") sidebar.style.position = "relative";

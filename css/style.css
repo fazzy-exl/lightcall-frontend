@@ -2788,3 +2788,14 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     background: #555;
     transition: background 0.2s ease 0.5s;
 }
+
+/* Barre des salons très étroite : le contenu est coupé proprement au lieu de déborder */
+#server-channel-sidebar {
+    overflow: hidden;
+}
+#server-channel-sidebar .ch-item,
+#server-channel-sidebar .ch-section {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
