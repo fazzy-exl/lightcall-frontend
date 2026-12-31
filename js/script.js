@@ -3632,7 +3632,46 @@ document.addEventListener("click", (e) => {
     icon.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>';
     bubble.appendChild(icon);
 
+    // Étincelles + éclair qui "s'électrocute" à l'ouverture
+    function zap() {
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+        icon.classList.remove("zap");
+        bubble.classList.remove("zap-flash");
+        void icon.offsetWidth; // relance l'animation si on reclique vite
+        icon.classList.add("zap");
+        bubble.classList.add("zap-flash");
+
+        // Les étincelles vivent dans la barre (pas dans la bulle) pour ne pas être coupées
+        const hostRect = host.getBoundingClientRect();
+        const iconRect = icon.getBoundingClientRect();
+        const layer = document.createElement("div");
+        layer.className = "qa-sparks";
+        layer.style.left = (iconRect.left - hostRect.left + iconRect.width / 2) + "px";
+        layer.style.top = (iconRect.top - hostRect.top + iconRect.height / 2) + "px";
+        host.appendChild(layer);
+
+        const COUNT = 10;
+        const colors = ["#ffffff", "#ffd27a", "#ff9a3c", "#ff6a8d"];
+        for (let i = 0; i < COUNT; i++) {
+            const angle = (Math.PI * 2 / COUNT) * i + (Math.random() - 0.5) * 0.7;
+            const dist = 26 + Math.random() * 18;
+            const len = 9 + Math.random() * 8;
+            const s = document.createElement("span");
+            s.className = "qa-spark";
+            s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+            s.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+            s.style.setProperty("--rot", (angle * 180 / Math.PI) + "deg");
+            s.style.color = colors[Math.floor(Math.random() * colors.length)];
+            s.style.animationDelay = Math.random() * 120 + "ms";
+            s.innerHTML = '<svg viewBox="0 0 20 8" width="' + len + '" height="8" aria-hidden="true"><polyline points="0,4 5,1 9,7 14,1 20,4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+            layer.appendChild(s);
+        }
+        setTimeout(() => layer.remove(), 900);
+    }
+
     function setOpen(open) {
+        if (open && !bubble.classList.contains("open")) zap();
         bubble.classList.toggle("open", open);
         bubble.setAttribute("aria-expanded", String(open));
     }
