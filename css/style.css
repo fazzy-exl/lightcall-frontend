@@ -3024,3 +3024,51 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 @media (prefers-reduced-motion: reduce) {
     .qa-spark, #quick-access .qa-bubble-icon.zap svg, #quick-access.zap-flash { animation: none; }
 }
+
+/* ===== Accès rapide : petite bulle + ===== */
+#quick-access .qa-add-bubble {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    background:
+            linear-gradient(var(--qa-bg), var(--qa-bg)) padding-box,
+            var(--qa-grad) border-box;
+
+    /* caché tant que la bulle n'est pas ouverte */
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.4);
+    transition:
+            opacity 0.25s ease,
+            transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+            box-shadow 0.2s ease,
+            visibility 0s linear 0.3s;
+}
+#quick-access.open .qa-add-bubble {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    transition-delay: 0.18s, 0.18s, 0s, 0s; /* pop après l'agrandissement */
+}
+#quick-access.open .qa-add-bubble:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 14px rgba(255, 110, 90, 0.35);
+    transition-delay: 0s;
+}
+#quick-access.open .qa-add-bubble:active { transform: scale(0.95); }
+
+@media (prefers-reduced-motion: reduce) {
+    #quick-access .qa-add-bubble { transition: none; }
+}

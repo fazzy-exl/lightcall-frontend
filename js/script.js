@@ -3631,6 +3631,14 @@ document.addEventListener("click", (e) => {
     icon.className = "qa-bubble-icon";
     icon.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg>';
     bubble.appendChild(icon);
+    // Petite bulle "+" en haut à gauche (pour ajouter un accès rapide, branchée plus tard)
+    const addBtn = document.createElement("button");
+    addBtn.type = "button";
+    addBtn.className = "qa-add-bubble";
+    addBtn.title = "Ajouter un accès rapide";
+    addBtn.setAttribute("aria-label", "Ajouter un accès rapide");
+    addBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+    bubble.appendChild(addBtn);
 
     // Étincelles + éclair qui "s'électrocute" à l'ouverture
     function zap() {
