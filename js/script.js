@@ -4150,11 +4150,56 @@ document.addEventListener("click", (e) => {
     }
 
     // Est-ce qu'on est déjà à l'endroit du raccourci ? (retourne le message, ou null)
-    function alreadyThereMessage(key) {
-        let meta = null;
-        try { meta = JSON.parse(localStorage.getItem("qaMeta") || "{}")[key]; } catch (e) {}
-        if (!meta || !meta.serverCode) return null;
+    function readMeta() {
+        try { return JSON.parse(localStorage.getItem("qaMeta") || "{}"); } catch (e) { return {}; }
+    }
+    function readSigs() {
+        try { return JSON.parse(localStorage.getItem("qaSigs") || "{}"); } catch (e) { return {}; }
+    }
 
+    // "Photo" de l'écran : adresse, pages visibles et éléments actifs (onglet, conversation...)
+    function uiSignature() {
+        const parts = [location.pathname + location.search + location.hash];
+        document.querySelectorAll('[id^="page-"]').forEach(p => {
+            if (!p.getClientRects().length) return;
+            parts.push(p.id);
+            p.querySelectorAll(".active, [aria-selected='true'], [aria-current]").forEach(a => {
+                const name = a.id || (a.dataset && (a.dataset.tab || a.dataset.page)) || a.tagName;
+                parts.push(name + ":" + (a.textContent || "").trim().slice(0, 24));
+            });
+        });
+        return parts.join("|");
+    }
+
+    // On retient à quoi ressemble l'écran une fois le raccourci ouvert
+    function learnSignature(key) {
+        const meta = readMeta()[key];
+        if (!meta || (meta.type !== "settings" && meta.type !== "dm")) return;
+        const save = () => {
+            try {
+                const s = readSigs();
+                s[key] = uiSignature();
+                localStorage.setItem("qaSigs", JSON.stringify(s));
+            } catch (e) {}
+        };
+        setTimeout(save, 700);
+        setTimeout(save, 1600);   // si la page met du temps à charger
+    }
+
+    // Est-ce qu'on est déjà à l'endroit du raccourci ? (retourne le message, ou null)
+    function alreadyThereMessage(key, label) {
+        const meta = readMeta()[key];
+        if (!meta) return null;
+
+        // Réglages et messages privés : on compare avec la "photo" de l'écran
+        if (meta.type === "settings" || meta.type === "dm") {
+            const sig = readSigs()[key];
+            if (!sig || sig !== uiSignature()) return null;
+            return meta.type === "dm" ? "Tu es déjà dans tes messages privés" : "Tu es déjà dans « " + label + " »";
+        }
+
+        // Serveurs et salons
+        if (!meta.serverCode) return null;
         const serverView = document.getElementById("page-server-view");
         const inServerView = !!(serverView && serverView.getClientRects().length);
         const activeCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
@@ -4211,13 +4256,14 @@ document.addEventListener("click", (e) => {
 
         const go = () => {
             if (chip._justDragged) return;
-            const msg = alreadyThereMessage(chip._key);
+            const msg = alreadyThereMessage(chip._key, label);
             if (msg) {
                 if (typeof showToast === "function") showToast(msg);
                 shakeChip(chip);
                 return;                      // on ne ferme pas la bulle
             }
             if (chip._proxy) chip._proxy.click();
+            learnSignature(chip._key);
             setOpen(false);
         };
         chip.addEventListener("click", (e) => { if (e.target !== x) go(); });
