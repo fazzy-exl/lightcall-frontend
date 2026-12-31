@@ -3528,7 +3528,8 @@ document.addEventListener("click", (e) => {
     if (!sidebar) return;
 
     const MIN_WIDTH = 60;
-    const MAX_WIDTH = 700;
+    const MAX_MARGIN = 120; // espace toujours laissé au chat à droite
+    const maxWidth = () => Math.max(MIN_WIDTH, window.innerWidth - sidebar.getBoundingClientRect().left - MAX_MARGIN);
     const STORAGE_KEY = "channelSidebarWidth";
 
     if (getComputedStyle(sidebar).position === "static") sidebar.style.position = "relative";
@@ -3547,7 +3548,7 @@ document.addEventListener("click", (e) => {
     // Largeur gardée de la dernière fois
     try {
         const saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
-        if (saved >= MIN_WIDTH && saved <= MAX_WIDTH) applyWidth(saved);
+        if (saved >= MIN_WIDTH && saved <= maxWidth()) applyWidth(saved);
     } catch (e) {}
 
     // Poignée sur le bord droit
@@ -3569,7 +3570,7 @@ document.addEventListener("click", (e) => {
     resizer.addEventListener("pointermove", (e) => {
         if (!resizing) return;
         const w = Math.round(e.clientX - sidebar.getBoundingClientRect().left);
-        applyWidth(Math.min(Math.max(w, MIN_WIDTH), MAX_WIDTH));
+        applyWidth(Math.min(Math.max(w, MIN_WIDTH), maxWidth()));
     });
 
     function stop(e) {
