@@ -3590,3 +3590,51 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
 
 /* Le serveur en haut de sa liste de salons */
 .qa-option.qa-server-head { background: #26282c; margin-bottom: 2px; }
+
+/* ===== Accès rapide : bouton pour fermer (coin en haut à droite) ===== */
+#quick-access .qa-close-bubble {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #8e9297;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid #30333a;
+    border-radius: 50%;
+
+    /* caché tant que la bulle n'est pas ouverte */
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.4);
+    transition:
+            opacity 0.25s ease,
+            transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+            background 0.15s ease,
+            color 0.15s ease,
+            visibility 0s linear 0.3s;
+}
+#quick-access.open .qa-close-bubble {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+    transition-delay: 0.18s, 0.18s, 0s, 0s, 0s;   /* pop après l'agrandissement */
+}
+#quick-access.open .qa-close-bubble:hover {
+    color: #fff;
+    background: #2d3035;
+    transform: scale(1.1);
+    transition-delay: 0s;
+}
+#quick-access.open .qa-close-bubble:active { transform: scale(0.95); }
+
+@media (prefers-reduced-motion: reduce) {
+    #quick-access .qa-close-bubble { transition: none; }
+}

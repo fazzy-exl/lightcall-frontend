@@ -3663,6 +3663,16 @@ document.addEventListener("click", (e) => {
     pickerTitle.textContent = "Ajouter un accès rapide";
     bubble.appendChild(pickerTitle);
 
+    // Bouton pour fermer la bulle (coin en haut à droite)
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "qa-close-bubble";
+    closeBtn.title = "Fermer";
+    closeBtn.setAttribute("aria-label", "Fermer l'accès rapide");
+    closeBtn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+    closeBtn.addEventListener("click", () => setOpen(false));
+    bubble.appendChild(closeBtn);
+
     const view = document.createElement("div");
     view.className = "qa-picker-view";
     bubble.appendChild(view);
