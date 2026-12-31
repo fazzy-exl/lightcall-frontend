@@ -2940,3 +2940,27 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     left: auto;
     z-index: 200;
 }
+
+/* En-tête : titre, puis le bouton + juste en dessous, centré comme les serveurs */
+.menu-header {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+}
+.menu-header h2 { margin: 0 0 12px; }
+
+#server-plus-btn {
+    width: 45px;
+    height: 45px;
+    margin: 0 auto 12px;
+    font-size: 26px;
+}
+
+/* Le menu s'ouvre sous le bouton, sur toute la largeur de la colonne */
+#server-plus-menu {
+    top: calc(100% - 6px);
+    left: 0;
+    right: 0;
+    min-width: 0;
+}
+#server-plus-menu .menu-item { white-space: normal; }
