@@ -2964,3 +2964,12 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     min-width: 0;
 }
 #server-plus-menu .menu-item { white-space: normal; }
+
+#server-plus-btn {
+    align-self: stretch;
+    width: auto;
+    height: 45px;
+    border-radius: 12px;
+    margin: 0 0 12px;
+}
+#server-plus-btn:hover { transform: scale(1.02); }
