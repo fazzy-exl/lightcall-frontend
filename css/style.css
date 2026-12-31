@@ -1405,46 +1405,53 @@ h1 {
 }
 
 #quick-access {
-    border-top: 1px solid #2a2a2a;
-    padding: 6px 12px;
+    margin: 8px 10px 10px;
+    padding: 2px 8px;
     flex-shrink: 0;
+    background: #191919;
+    border: 1px solid #262626;
+    border-radius: 12px;
 }
 
 #quick-access-header {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     position: relative;
-    font-size: 0.75rem;
-    font-weight: bold;
-    color: #72767d;
+    min-height: 34px;
+    padding-left: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #8e9297;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     margin-bottom: 0;
-    min-height: 28px;
 }
 
 #quick-access-add {
-    position: absolute;
-    right: 0;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 28px;
-    height: 28px;
+    position: static;
+    transform: none;
+    width: 24px;
+    height: 24px;
     padding: 0;
-    font-size: 22px;
+    font-size: 18px;
+    line-height: 0;
     background: transparent;
-    color: #72767d;
+    color: #8e9297;
     border: none;
+    border-radius: 8px;
     cursor: pointer;
-    border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
-    line-height: 0;
+    transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-#quick-access-add:hover { color: white; background: #2a2d31; }
+#quick-access-add:hover {
+    color: white;
+    background: #2a2d31;
+    transform: scale(1.1);
+}
 
 #quick-access-list {
     display: flex;
