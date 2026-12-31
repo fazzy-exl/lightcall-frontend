@@ -3643,12 +3643,9 @@ document.addEventListener("click", (e) => {
     // ---- Liste des options (visible quand la bulle est en mode "picking") ----
     const svg = (inner) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + inner + '</svg>';
     const ICONS = {
-        account: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>'),
-        appearance: svg('<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/>'),
-        av: svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
-        notifications: svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4l2-2z"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
-        text: svg('<path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/>'),
-        voice: svg('<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/>')
+        settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+        server: svg('<rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/>'),
+        chat: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')
     };
 
     const pickerTitle = document.createElement("span");
@@ -3662,64 +3659,56 @@ document.addEventListener("click", (e) => {
 
     function buildPicker() {
         view.innerHTML = "";
-        let index = 0;
 
-        const settings = [
-            { label: "Mon compte", type: "settings", tab: "account", icon: "⚙️", svg: "account" },
-            { label: "Apparence", type: "settings", tab: "appearance", icon: "🎨", svg: "appearance" },
-            { label: "Audio et vidéo", type: "settings", tab: "av", icon: "🎙️", svg: "av" },
-            { label: "Notifications", type: "settings", tab: "notifications", icon: "🔔", svg: "notifications" }
+        const serverName = (document.getElementById("server-sidebar-name")?.textContent || "").trim();
+        const serverCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
+        const hasServer = !!(serverName && serverCode);
+
+        const options = [
+            {
+                title: "Réglages", sub: "Ouvrir tes réglages", svg: "settings",
+                data: { label: "Réglages", type: "settings", tab: "account", icon: "⚙️" }
+            },
+            {
+                title: "Serveur", sub: hasServer ? serverName : "Aucun serveur ouvert", svg: "server",
+                disabled: !hasServer,
+                data: {
+                    label: serverName || "Serveur", type: "server", serverCode, serverName,
+                    serverSlug: typeof toSlug === "function" ? toSlug(serverName) : "", icon: "🖥️"
+                }
+            },
+            {
+                title: "Messages privés", sub: "Tes conversations", svg: "chat",
+                data: { label: "Messages privés", type: "dm", icon: "💬" }
+            }
         ];
 
-        const channels = [];
-        document.querySelectorAll(".ch-item").forEach(el => {
-            const channelId = el.dataset.channelId;
-            if (!channelId) return;
-            const isVoice = el.innerHTML.includes("🔊");
-            // On retire le # ou l'emoji déjà présent dans le texte (c'était la cause des doublons)
-            const channelName = el.textContent.trim()
-                .replace(/^[#\s]+/, "")
-                .replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "")
-                .trim();
-            channels.push({
-                label: channelName,
-                type: "channel",
-                channelId,
-                channelName,
-                channelType: isVoice ? "voice" : "text",
-                serverCode: document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "",
-                serverSlug: typeof toSlug === "function" ? toSlug(document.getElementById("server-sidebar-name")?.textContent || "") : "",
-                icon: isVoice ? "🔊" : "#",
-                svg: isVoice ? "voice" : "text"
-            });
-        });
+        options.forEach((opt, i) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "qa-option" + (opt.disabled ? " disabled" : "");
+            b.style.setProperty("--i", i);
+            b.innerHTML = ICONS[opt.svg];
 
-        function addSection(title, items) {
-            if (!items.length) return;
-            const h = document.createElement("div");
-            h.className = "qa-section-title";
-            h.textContent = title;
-            view.appendChild(h);
-            items.forEach(opt => {
-                const b = document.createElement("button");
-                b.type = "button";
-                b.className = "qa-option";
-                b.style.setProperty("--i", index++);
-                b.innerHTML = ICONS[opt.svg];
-                const t = document.createElement("span");
-                t.textContent = opt.label;   // textContent : pas d'injection HTML via un nom de salon
-                b.appendChild(t);
-                b.addEventListener("click", () => {
-                    const { svg: _omit, ...data } = opt;
-                    if (typeof addQuickAccess === "function") addQuickAccess(data);
-                    if (typeof showToast === "function") showToast('"' + opt.label + '" ajouté aux accès rapides');
-                    setPicking(false);
-                });
-                view.appendChild(b);
+            const text = document.createElement("span");
+            text.className = "qa-text";
+            const t = document.createElement("span");
+            t.className = "qa-label";
+            t.textContent = opt.title;
+            const s = document.createElement("span");
+            s.className = "qa-sub";
+            s.textContent = opt.sub;          // textContent : pas d'injection HTML via un nom de serveur
+            text.append(t, s);
+            b.appendChild(text);
+
+            b.addEventListener("click", () => {
+                if (opt.disabled) return;
+                if (typeof addQuickAccess === "function") addQuickAccess(opt.data);
+                if (typeof showToast === "function") showToast('"' + opt.data.label + '" ajouté aux accès rapides');
+                setPicking(false);
             });
-        }
-        addSection("Réglages", settings);
-        addSection("Salons", channels);
+            view.appendChild(b);
+        });
     }
 
     function setPicking(on) {

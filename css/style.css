@@ -3187,3 +3187,24 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     #quick-access .qa-picker-title,
     .qa-option { transition: none !important; }
 }
+
+/* Trois options : la bulle n'a plus besoin d'être aussi haute */
+#quick-access.open.picking {
+    width: 320px;
+    height: 360px;
+}
+
+.qa-option { padding: 10px 12px; margin-bottom: 4px; }
+.qa-option .qa-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+.qa-option .qa-label { font-size: 0.9rem; }
+.qa-option .qa-sub { font-size: 0.72rem; color: #72767d; }
+.qa-option:hover .qa-sub { color: #9a9ea5; }
+
+#quick-access.picking .qa-option.disabled { opacity: 0.4; cursor: not-allowed; }
+.qa-option.disabled:hover { background: transparent; color: #d0d3d8; }
+.qa-option.disabled:hover svg { color: #8e9297; }
