@@ -3912,11 +3912,28 @@ document.addEventListener("click", (e) => {
     bubble.appendChild(itemsBox);
 
     const EMOJI_KIND = { "⚙": "settings", "🎨": "settings", "🎙": "settings", "🔔": "settings", "🖥": "server", "💬": "chat", "🔊": "voice", "#": "text" };
-    const chips = new Map();
+    const chips = new Map();     // clé -> bulle
+    let layout = [];             // rangées de clés, ex. [[a, b], [c]] (2 bulles max par rangée)
     let firstSyncDone = false;
+    let drag = null;
 
     function readKinds() {
         try { return JSON.parse(localStorage.getItem("qaKinds") || "{}"); } catch (e) { return {}; }
+    }
+    function readChosen() {
+        try { return JSON.parse(localStorage.getItem("qaChosen") || "[]"); } catch (e) { return []; }
+    }
+    function writeChosen(list) {
+        try { localStorage.setItem("qaChosen", JSON.stringify(list)); } catch (e) {}
+    }
+    function readLayout() {
+        try {
+            const l = JSON.parse(localStorage.getItem("qaLayout") || "[]");
+            return Array.isArray(l) ? l.filter(Array.isArray) : [];
+        } catch (e) { return []; }
+    }
+    function writeLayout(rows) {
+        try { localStorage.setItem("qaLayout", JSON.stringify(rows)); } catch (e) {}
     }
 
     function parseItem(item) {
@@ -3928,6 +3945,192 @@ document.addEventListener("click", (e) => {
         if (m) { kind = EMOJI_KIND[m[1]] || null; label = label.slice(m[0].length); }
         label = label.replace(/^[#\s]+/, "").replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, "").trim();
         return { label: label || "Raccourci", kind: readKinds()[label] || kind || "bolt" };
+    }
+
+    // --- Rangées : on garde l'arrangement sauvegardé, les nouvelles bulles vont à la fin ---
+    function computeLayout(present, order) {
+        const placed = new Set();
+        const rows = [];
+        readLayout().forEach(row => {
+            const r = row.filter(k => present.has(k) && !placed.has(k)).slice(0, 2);
+            r.forEach(k => placed.add(k));
+            if (r.length) rows.push(r);
+        });
+        order.forEach(k => { if (!placed.has(k)) { rows.push([k]); placed.add(k); } });
+        return rows;
+    }
+
+    // Copie "fantôme" qui s'efface sur place quand une bulle est retirée
+    function spawnGhost(chip, rect, boxRect) {
+        const g = chip.cloneNode(true);
+        g.classList.remove("pop");
+        g.classList.add("qa-ghost");
+        g.style.cssText =
+            "position:absolute;margin:0;pointer-events:none;" +
+            "left:" + (rect.left - boxRect.left + itemsBox.scrollLeft) + "px;" +
+            "top:" + (rect.top - boxRect.top + itemsBox.scrollTop) + "px;" +
+            "width:" + rect.width + "px;height:" + rect.height + "px;";
+        itemsBox.appendChild(g);
+        const a = g.animate(
+            [{ opacity: 1, transform: "scale(1)", filter: "blur(0px)" },
+                { opacity: 0, transform: "scale(0.8)", filter: "blur(3px)" }],
+            { duration: 350, easing: "ease-out", fill: "forwards" }
+        );
+        a.onfinish = () => g.remove();
+    }
+
+    // Place les bulles dans leurs rangées, et anime les déplacements (technique "FLIP")
+    function renderLayout(rowsKeys, removed) {
+        const boxRect = itemsBox.getBoundingClientRect();
+        const before = new Map();
+        chips.forEach(chip => { if (chip.isConnected) before.set(chip, chip.getBoundingClientRect()); });
+
+        (removed || []).forEach(chip => {
+            if (chip.isConnected) spawnGhost(chip, chip.getBoundingClientRect(), boxRect);
+            chip.remove();
+        });
+
+        const oldRows = Array.from(itemsBox.querySelectorAll(":scope > .qa-row"));
+        rowsKeys.forEach((keys, i) => {
+            let row = oldRows[i];
+            if (!row) {
+                row = document.createElement("div");
+                itemsBox.appendChild(row);
+                oldRows[i] = row;
+            }
+            row.className = "qa-row" + (keys.length > 1 ? " pair" : "");
+            keys.forEach((k, j) => {
+                const chip = chips.get(k);
+                if (chip && row.children[j] !== chip) row.insertBefore(chip, row.children[j] || null);
+            });
+        });
+        oldRows.slice(rowsKeys.length).forEach(r => r.remove());
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        chips.forEach(chip => {
+            const b = before.get(chip);
+            if (!b || !chip.isConnected) return;
+            const a = chip.getBoundingClientRect();
+            const dx = b.left - a.left, dy = b.top - a.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            chip.animate(
+                [{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }],
+                { duration: 380, easing: "cubic-bezier(0.34, 1.2, 0.64, 1)" }
+            );
+        });
+    }
+
+    // --- Glisser-déposer ---
+    function planLayout(rows, dragKey, targetKey, zone, fy) {
+        const next = rows.map(r => r.filter(k => k !== dragKey)).filter(r => r.length);
+        const ri = next.findIndex(r => r.includes(targetKey));
+        if (ri < 0) return rows;
+        const row = next[ri];
+        if (zone === "above") next.splice(ri, 0, [dragKey]);
+        else if (zone === "below") next.splice(ri + 1, 0, [dragKey]);
+        else if (row.length >= 2) next.splice(fy < 0.5 ? ri : ri + 1, 0, [dragKey]);   // rangée pleine : nouvelle rangée
+        else row.splice(row.indexOf(targetKey) + (zone === "right" ? 1 : 0), 0, dragKey);
+        return next;
+    }
+
+    function beginDrag(chip, e) {
+        if (e.button !== 0 || !bubble.classList.contains("open")) return;
+        if (e.target.closest(".qa-chip-x")) return;
+        drag = { chip, id: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, float: null, offX: 0, offY: 0, lastPlan: 0 };
+        try { chip.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+
+    function activateDrag(e) {
+        const chip = drag.chip;
+        const r = chip.getBoundingClientRect();
+        drag.active = true;
+        drag.offX = e.clientX - r.left;
+        drag.offY = e.clientY - r.top;
+        const f = chip.cloneNode(true);
+        f.classList.remove("pop");
+        f.classList.add("qa-float");
+        f.style.width = r.width + "px";
+        f.style.height = r.height + "px";
+        bubble.appendChild(f);
+        drag.float = f;
+        chip.classList.add("qa-dragging");
+        document.body.style.cursor = "grabbing";
+    }
+
+    function positionFloat(e) {
+        const b = bubble.getBoundingClientRect();
+        drag.float.style.left = (e.clientX - drag.offX - b.left - bubble.clientLeft) + "px";
+        drag.float.style.top = (e.clientY - drag.offY - b.top - bubble.clientTop) + "px";
+    }
+
+    function planFromPointer(e) {
+        const now = performance.now();
+        if (now - drag.lastPlan < 140) return;   // laisse finir l'animation précédente
+
+        // Pointeur au-dessus de sa propre place : rien à changer
+        const me = drag.chip.getBoundingClientRect();
+        if (e.clientX >= me.left && e.clientX <= me.right && e.clientY >= me.top && e.clientY <= me.bottom) return;
+
+        // Bulle la plus proche du pointeur
+        let best = null, bestD = Infinity, bestRect = null;
+        chips.forEach((chip, key) => {
+            if (chip === drag.chip) return;
+            const r = chip.getBoundingClientRect();
+            const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right);
+            const dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+            const d = Math.hypot(dx, dy);
+            if (d < bestD) { bestD = d; best = key; bestRect = r; }
+        });
+        if (!best || bestD > 40) return;
+
+        const fy = (e.clientY - bestRect.top) / bestRect.height;
+        const fx = (e.clientX - bestRect.left) / bestRect.width;
+        let zone;
+        if (fy < 0.25) zone = "above";
+        else if (fy > 0.75) zone = "below";
+        else zone = fx < 0.5 ? "left" : "right";
+
+        const next = planLayout(layout, drag.chip._key, best, zone, fy);
+        if (JSON.stringify(next) === JSON.stringify(layout)) return;
+        layout = next;
+        drag.lastPlan = now;
+        renderLayout(layout);
+        bubble.style.setProperty("--qa-n", layout.length);
+    }
+
+    function moveDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (!drag.active) {
+            if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+            activateDrag(e);
+        }
+        positionFloat(e);
+        planFromPointer(e);
+    }
+
+    function endDrag(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        const d = drag;
+        drag = null;
+        if (!d.active) return;
+
+        document.body.style.cursor = "";
+        try { d.chip.releasePointerCapture(d.id); } catch (err) {}
+        writeLayout(layout);
+
+        // La bulle flottante se pose à sa place
+        const t = d.chip.getBoundingClientRect();
+        const b = bubble.getBoundingClientRect();
+        const f = d.float;
+        const a = f.animate(
+            [{ left: f.style.left, top: f.style.top, transform: "scale(1.04)" },
+                { left: (t.left - b.left - bubble.clientLeft) + "px", top: (t.top - b.top - bubble.clientTop) + "px", transform: "scale(1)" }],
+            { duration: 180, easing: "ease-out", fill: "forwards" }
+        );
+        a.onfinish = () => { f.remove(); d.chip.classList.remove("qa-dragging"); };
+
+        d.chip._justDragged = true;               // évite que le relâchement compte comme un clic
+        setTimeout(() => { d.chip._justDragged = false; }, 60);
     }
 
     function makeChip(label, kind) {
@@ -3946,7 +4149,11 @@ document.addEventListener("click", (e) => {
         x.textContent = "✕";
         chip.append(t, x);
 
-        const go = () => { if (chip._proxy) chip._proxy.click(); setOpen(false); };
+        const go = () => {
+            if (chip._justDragged) return;
+            if (chip._proxy) chip._proxy.click();
+            setOpen(false);
+        };
         chip.addEventListener("click", (e) => { if (e.target !== x) go(); });
         x.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -3959,21 +4166,21 @@ document.addEventListener("click", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
         });
         chip.addEventListener("animationend", (e) => { if (e.target === chip) chip.classList.remove("pop"); });
+
+        chip.addEventListener("pointerdown", (e) => beginDrag(chip, e));
+        chip.addEventListener("pointermove", moveDrag);
+        chip.addEventListener("pointerup", endDrag);
+        chip.addEventListener("pointercancel", endDrag);
         return chip;
     }
 
-    function readChosen() {
-        try { return JSON.parse(localStorage.getItem("qaChosen") || "[]"); } catch (e) { return []; }
-    }
-    function writeChosen(list) {
-        try { localStorage.setItem("qaChosen", JSON.stringify(list)); } catch (e) {}
-    }
-
     function syncChips() {
+        if (drag && drag.active) return;     // pas pendant un glisser-déposer
+
         const chosen = new Set(readChosen());
         const items = Array.from(document.querySelectorAll("#quick-access-list .quick-access-item"));
         const keep = new Set();
-        const ordered = [];
+        const order = [];
 
         items.forEach(item => {
             const { label, kind } = parseItem(item);
@@ -3981,36 +4188,28 @@ document.addEventListener("click", (e) => {
             // Seulement ce qui a été choisi avec le + (et pas de doublon caché)
             if (!chosen.has(key) || keep.has(key)) return;
             keep.add(key);
+            order.push(key);
 
             let chip = chips.get(key);
             if (!chip) {
                 chip = makeChip(label, kind);
+                chip._key = key;
                 chips.set(key, chip);
                 if (firstSyncDone) chip.classList.add("pop");
             }
-            chip._key = key;
             chip._proxy = item;
-            ordered.push(chip);
         });
 
-        // 1) D'abord : on marque les bulles retirées (elles restent à leur place et s'effacent)
+        const removed = [];
         chips.forEach((chip, key) => {
-            if (keep.has(key)) return;
-            chips.delete(key);
-            chip.classList.add("leaving");
-            setTimeout(() => chip.remove(), 450);
+            if (!keep.has(key)) { removed.push(chip); chips.delete(key); }
         });
 
-        // 2) Ensuite : on ne déplace une bulle que si elle n'est pas déjà à la bonne place
-        //    (en sautant celles qui partent, sinon les autres bulles passeraient devant elles)
-        let cursor = emptyHint.nextSibling;
-        ordered.forEach(chip => {
-            while (cursor && cursor.classList && cursor.classList.contains("leaving")) cursor = cursor.nextSibling;
-            if (cursor === chip) cursor = cursor.nextSibling;
-            else itemsBox.insertBefore(chip, cursor);
-        });
+        layout = computeLayout(keep, order);
+        writeLayout(layout);
+        renderLayout(layout, removed);
 
-        bubble.style.setProperty("--qa-n", keep.size);
+        bubble.style.setProperty("--qa-n", layout.length);
         bubble.classList.toggle("has-items", keep.size > 0);
         firstSyncDone = true;
     }

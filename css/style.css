@@ -3507,3 +3507,50 @@ body.mouse-outside #call-panel.call-active #fullscreenBtn {
     line-height: 1.35;
     text-align: center;
 }
+
+/* ===== Accès rapide : rangées et glisser-déposer ===== */
+.qa-row {
+    display: flex;
+    gap: 6px;
+    flex: 0 0 auto;
+    width: 100%;
+}
+#quick-access.open .qa-row { gap: 8px; }
+
+/* Dans une rangée, les bulles se partagent la largeur */
+.qa-row .qa-chip {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+}
+
+/* Petit format (survol) : deux bulles côte à côte, on garde seulement l'essentiel */
+#quick-access:not(.open) .qa-row.pair .qa-chip { padding: 0 8px; gap: 6px; }
+#quick-access:not(.open) .qa-row.pair .qa-chip-x { display: none; }
+
+.qa-chip { user-select: none; -webkit-user-select: none; }
+#quick-access.open .qa-chip { cursor: grab; touch-action: none; }
+
+/* La place vide laissée par la bulle qu'on tient */
+.qa-chip.qa-dragging { opacity: 0.25; }
+.qa-chip.qa-dragging::before { opacity: 0; }
+
+/* La bulle qui suit la souris */
+.qa-chip.qa-float {
+    position: absolute;
+    z-index: 80;
+    margin: 0;
+    pointer-events: none;
+    cursor: grabbing;
+    background: #2d3035;
+    color: #fff;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
+    transform: scale(1.04);
+    transition: none;
+}
+.qa-chip.qa-float::before { opacity: 1; }
+.qa-chip.qa-float svg { color: #ff9a3c; }
+.qa-chip.qa-float .qa-chip-x { opacity: 0; }
+
+/* Copie qui s'efface quand on retire une bulle */
+.qa-chip.qa-ghost { transition: none; }
