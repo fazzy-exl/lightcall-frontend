@@ -3613,6 +3613,44 @@ document.addEventListener("click", (e) => {
     resizer.addEventListener("dblclick", resetWidth);
 })();
 
+// --- Accès rapide : bulle qui s'agrandit ---
+(function setupQuickAccessBubble() {
+    const bubble = document.getElementById("quick-access");
+    if (!bubble) return;
+
+    // La bulle est positionnée par rapport à la barre de gauche
+    const host = bubble.parentElement;
+    if (host && getComputedStyle(host).position === "static") host.style.position = "relative";
+
+    bubble.setAttribute("role", "button");
+    bubble.setAttribute("aria-expanded", "false");
+    bubble.tabIndex = 0;
+
+    function setOpen(open) {
+        bubble.classList.toggle("open", open);
+        bubble.setAttribute("aria-expanded", String(open));
+    }
+
+    // Clic sur la bulle elle-même (pas sur un futur bouton à l'intérieur) : ouvre ou ferme
+    bubble.addEventListener("click", (e) => {
+        if (e.target !== bubble) return;
+        setOpen(!bubble.classList.contains("open"));
+    });
+
+    bubble.addEventListener("keydown", (e) => {
+        if (e.target === bubble && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            setOpen(!bubble.classList.contains("open"));
+        }
+        if (e.key === "Escape") setOpen(false);
+    });
+
+    // Clic ailleurs : referme
+    document.addEventListener("pointerdown", (e) => {
+        if (!bubble.contains(e.target)) setOpen(false);
+    }, true);
+})();
+
 
 
 
