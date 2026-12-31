@@ -3681,6 +3681,13 @@ document.addEventListener("click", (e) => {
                 localStorage.setItem("qaKinds", JSON.stringify(kinds));
             } catch (e) {}
 
+            try {
+                const chosen = JSON.parse(localStorage.getItem("qaChosen") || "[]");
+                const key = kind + "|" + data.label;
+                if (!chosen.includes(key)) chosen.push(key);
+                localStorage.setItem("qaChosen", JSON.stringify(chosen));
+            } catch (e) {}
+
             if (typeof addQuickAccess === "function") addQuickAccess(data);
             if (typeof showToast === "function") showToast('"' + data.label + '" ajouté aux accès rapides');
             setPicking(false);
@@ -3913,8 +3920,10 @@ document.addEventListener("click", (e) => {
         chip.addEventListener("click", (e) => { if (e.target !== x) go(); });
         x.addEventListener("click", (e) => {
             e.stopPropagation();
+            writeChosen(readChosen().filter(k => k !== chip._key));
             const rm = chip._proxy && chip._proxy.querySelector(".qa-remove");
             if (rm) rm.click();
+            syncChips();
         });
         chip.addEventListener("keydown", (e) => {
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
@@ -3922,19 +3931,23 @@ document.addEventListener("click", (e) => {
         return chip;
     }
 
-    function syncChips() {
-        const items = Array.from(document.querySelectorAll("#quick-access-list .quick-access-item"));
-        bubble.style.setProperty("--qa-n", items.length);
-        bubble.classList.toggle("has-items", items.length > 0);
+    function readChosen() {
+        try { return JSON.parse(localStorage.getItem("qaChosen") || "[]"); } catch (e) { return []; }
+    }
+    function writeChosen(list) {
+        try { localStorage.setItem("qaChosen", JSON.stringify(list)); } catch (e) {}
+    }
 
-        const seen = new Map();
+    function syncChips() {
+        const chosen = new Set(readChosen());
+        const items = Array.from(document.querySelectorAll("#quick-access-list .quick-access-item"));
         const keep = new Set();
+
         items.forEach(item => {
             const { label, kind } = parseItem(item);
-            let key = kind + "|" + label;
-            const n = seen.get(key) || 0;
-            seen.set(key, n + 1);
-            key += "#" + n;
+            const key = kind + "|" + label;
+            // Seulement ce qui a été choisi avec le + (et pas de doublon caché)
+            if (!chosen.has(key) || keep.has(key)) return;
             keep.add(key);
 
             let chip = chips.get(key);
@@ -3943,9 +3956,13 @@ document.addEventListener("click", (e) => {
                 chips.set(key, chip);
                 if (firstSyncDone) chip.classList.add("pop");
             }
+            chip._key = key;
             chip._proxy = item;
             itemsBox.appendChild(chip);   // garde l'ordre de la liste
         });
+
+        bubble.style.setProperty("--qa-n", keep.size);
+        bubble.classList.toggle("has-items", keep.size > 0);
 
         chips.forEach((chip, key) => {
             if (keep.has(key)) return;
