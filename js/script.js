@@ -3695,6 +3695,15 @@ document.addEventListener("click", (e) => {
                 const key = kind + "|" + data.label;
                 if (!chosen.includes(key)) chosen.push(key);
                 localStorage.setItem("qaChosen", JSON.stringify(chosen));
+
+                const meta = JSON.parse(localStorage.getItem("qaMeta") || "{}");
+                meta[key] = {
+                    type: data.type,
+                    channelId: data.channelId || null,
+                    channelType: data.channelType || null,
+                    serverCode: data.serverCode || null
+                };
+                localStorage.setItem("qaMeta", JSON.stringify(meta));
             } catch (e) {}
 
             if (typeof addQuickAccess === "function") addQuickAccess(data);
@@ -4140,6 +4149,42 @@ document.addEventListener("click", (e) => {
         setTimeout(() => { d.chip._justDragged = false; }, 60);
     }
 
+    // Est-ce qu'on est déjà à l'endroit du raccourci ? (retourne le message, ou null)
+    function alreadyThereMessage(key) {
+        let meta = null;
+        try { meta = JSON.parse(localStorage.getItem("qaMeta") || "{}")[key]; } catch (e) {}
+        if (!meta || !meta.serverCode) return null;
+
+        const serverView = document.getElementById("page-server-view");
+        const inServerView = !!(serverView && serverView.getClientRects().length);
+        const activeCode = document.querySelector(".server-item.active-server")?.dataset.serverInviteCode || "";
+        if (!inServerView || activeCode !== meta.serverCode) return null;
+
+        if (meta.type === "server") return "Tu es déjà sur ce serveur";
+
+        if (meta.type === "channel" && meta.channelId) {
+            const el = document.querySelector('.ch-item[data-channel-id="' + String(meta.channelId).replace(/"/g, "") + '"]');
+            if (!el) return null;
+            if (meta.channelType === "voice") {
+                // dans l'appel ET on regarde la page de l'appel (aucun salon texte ouvert)
+                if (el.classList.contains("active-voice") && !document.querySelector(".ch-item.active")) {
+                    return "Tu es déjà dans ce salon vocal";
+                }
+                return null;
+            }
+            if (el.classList.contains("active")) return "Tu es déjà dans ce salon";
+        }
+        return null;
+    }
+
+    function shakeChip(chip) {
+        chip.animate(
+            [{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" },
+                { transform: "translateX(-3px)" }, { transform: "translateX(2px)" }, { transform: "translateX(0)" }],
+            { duration: 280, easing: "ease-in-out" }
+        );
+    }
+
     function makeChip(label, kind) {
         const chip = document.createElement("div");
         chip.className = "qa-chip";
@@ -4166,6 +4211,12 @@ document.addEventListener("click", (e) => {
 
         const go = () => {
             if (chip._justDragged) return;
+            const msg = alreadyThereMessage(chip._key);
+            if (msg) {
+                if (typeof showToast === "function") showToast(msg);
+                shakeChip(chip);
+                return;                      // on ne ferme pas la bulle
+            }
             if (chip._proxy) chip._proxy.click();
             setOpen(false);
         };
